@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 760" role="img" aria-labelledby="title desc">
+  <title id="title">Floodlit sports arena</title>
+  <desc id="desc">An illustrated stadium under bright floodlights</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#082F49"/>
+      <stop offset=".58" stop-color="#075E54"/>
+      <stop offset="1" stop-color="#052E25"/>
+    </linearGradient>
+    <linearGradient id="pitch" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#159B65"/>
+      <stop offset="1" stop-color="#07543D"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#FEF9C3" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#FEF9C3" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="20"/></filter>
+  </defs>
+  <rect width="1600" height="760" fill="url(#sky)"/>
+  <g opacity=".6" filter="url(#blur)">
+    <circle cx="180" cy="100" r="180" fill="url(#glow)"/>
+    <circle cx="1420" cy="100" r="180" fill="url(#glow)"/>
+  </g>
+  <g fill="#ECFDF5" opacity=".9">
+    <path d="M0 85h345l-35 44H0zm1255 0h345v44h-310z"/>
+    <g fill="#fff" opacity=".75">
+      <circle cx="55" cy="104" r="8"/><circle cx="95" cy="104" r="8"/><circle cx="135" cy="104" r="8"/><circle cx="175" cy="104" r="8"/><circle cx="215" cy="104" r="8"/><circle cx="255" cy="104" r="8"/>
+      <circle cx="1345" cy="104" r="8"/><circle cx="1385" cy="104" r="8"/><circle cx="1425" cy="104" r="8"/><circle cx="1465" cy="104" r="8"/><circle cx="1505" cy="104" r="8"/><circle cx="1545" cy="104" r="8"/>
+    </g>
+  </g>
+  <path d="M0 275Q380 185 800 245t800 30v210H0Z" fill="#0F766E" opacity=".8"/>
+  <path d="M0 330Q410 250 800 315t800 15v142H0Z" fill="#064E3B"/>
+  <g fill="#BBF7D0" opacity=".32">
+    <path d="M0 342 800 278l800 64v14l-800-63-800 63Z"/>
+    <path d="M0 383 800 319l800 64v14l-800-63-800 63Z"/>
+    <path d="M0 424 800 360l800 64v14l-800-63-800 63Z"/>
+  </g>
+  <path d="M0 480Q400 415 800 460t800 20v280H0Z" fill="url(#pitch)"/>
+  <g fill="none" stroke="#D1FAE5" stroke-width="5" opacity=".55">
+    <path d="M250 760 430 488h740l180 272"/>
+    <path d="M800 467v293"/>
+    <ellipse cx="800" cy="600" rx="124" ry="58"/>
+    <path d="M430 488h740"/>
+  </g>
+  <g fill="#FACC15">
+    <circle cx="515" cy="525" r="8"/><circle cx="655" cy="575" r="8"/><circle cx="900" cy="540" r="8"/><circle cx="1060" cy="605" r="8"/>
+  </g>
+  <g fill="#fff" opacity=".92">
+    <circle cx="575" cy="630" r="8"/><circle cx="735" cy="548" r="8"/><circle cx="845" cy="650" r="8"/><circle cx="1000" cy="540" r="8"/>
+  </g>
+</svg>
