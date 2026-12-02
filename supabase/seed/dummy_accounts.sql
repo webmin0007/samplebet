@@ -79,13 +79,31 @@ INSERT INTO auth.users (
   '', '', '', ''
 ) ON CONFLICT (id) DO NOTHING;
 
+-- ---- 5. Test user: webmtechnologyservice@gmail.com / pass@1234 ----
+INSERT INTO auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, email_change, email_change_token_new, recovery_token
+) VALUES (
+  '00000000-0000-0000-0000-000000000000',
+  '55555555-5555-5555-5555-555555555555',
+  'authenticated', 'authenticated',
+  'webmtechnologyservice@gmail.com',
+  crypt('pass@1234', gen_salt('bf')),
+  now(),
+  '{"username":"dummyuser12","full_name":"Dummy User","phone":"8877009913"}'::jsonb,
+  now(), now(),
+  '', '', '', ''
+) ON CONFLICT (id) DO NOTHING;
+
 -- ---- Promote roles ----
 UPDATE public.profiles SET role = 'admin' WHERE id = '11111111-1111-1111-1111-111111111111';
 UPDATE public.profiles SET role = 'agent' WHERE id = '22222222-2222-2222-2222-222222222222';
 
--- ---- Give the two test users a starting balance for exploration ----
+-- ---- Give the test users a starting balance for exploration ----
 UPDATE public.wallets SET balance = 50000.00 WHERE user_id = '33333333-3333-3333-3333-333333333333';
 UPDATE public.wallets SET balance = 50000.00 WHERE user_id = '44444444-4444-4444-4444-444444444444';
+UPDATE public.wallets SET balance = 50000.00 WHERE user_id = '55555555-5555-5555-5555-555555555555';
 
 -- Also log those credits to the ledger so account statement shows them
 INSERT INTO public.wallet_transactions (
@@ -95,6 +113,8 @@ VALUES
   ('33333333-3333-3333-3333-333333333333', 50000.00, 'deposit', 'seed_dep_user1',
    'Initial seed deposit', 0, 50000.00),
   ('44444444-4444-4444-4444-444444444444', 50000.00, 'deposit', 'seed_dep_user2',
+   'Initial seed deposit', 0, 50000.00),
+  ('55555555-5555-5555-5555-555555555555', 50000.00, 'deposit', 'seed_dep_user5',
    'Initial seed deposit', 0, 50000.00)
 ON CONFLICT (reference_id) DO NOTHING;
 
