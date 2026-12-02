@@ -13,6 +13,13 @@ const USER_PROTECTED = [
   '/bonus-statement',
   '/profit-loss',
   '/deposit-turnover',
+  // Match & game detail pages — login required to view/bet
+  '/match',
+  '/exchange_sports',
+  '/casino',
+  '/slot-games',
+  '/aviator',
+  '/responsible-gambling',
 ];
 
 const ADMIN_PROTECTED = ['/admin'];
@@ -62,6 +69,12 @@ export const config = {
     '/bonus-statement/:path*',
     '/profit-loss/:path*',
     '/deposit-turnover/:path*',
+    '/match/:path*',
+    '/exchange_sports/:path*',
+    '/casino/:path*',
+    '/slot-games/:path*',
+    '/aviator/:path*',
+    '/responsible-gambling/:path*',
     '/admin/:path*',
   ],
 };

@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import { Match, MarketGroup } from '@/types';
 import { useBetSlip } from '@/context/BetSlipContext';
 import { useLiveFeed } from '@/context/LiveFeedContext';
+import { useAuth } from '@/context/AuthContext';
 import { InlineBetslip } from '@/components/InlineBetslip';
 import { formatMatchShortDate, toExchangeSportPath } from '@/data/reddy66';
 
@@ -20,6 +21,7 @@ function OddsCellButton({
   suspended,
   tickDirection,
   onAfterSelect,
+  isLoggedIn,
 }: {
   matchId: string;
   matchTitle: string;
@@ -30,6 +32,7 @@ function OddsCellButton({
   suspended: boolean;
   tickDirection?: 'up' | 'down';
   onAfterSelect?: (selId: string) => void;
+  isLoggedIn: boolean;
 }) {
   const { addSelection, removeSelection, isSelected, selections } = useBetSlip();
   const selected = isSelected(matchId, market.label, type);
@@ -59,13 +62,42 @@ function OddsCellButton({
 
   if (suspended) {
     return (
-      <div
-        className={clsx(
-          'flex h-[38px] w-full items-center justify-center border-r border-white text-[10px] font-black uppercase text-[#ff3c3c]',
-          'bg-black/60'
-        )}
-      >
+      <div className="flex h-[38px] w-full items-center justify-center border-r border-white bg-black/60 text-[10px] font-black uppercase text-[#ff3c3c]">
         SUSPENDED
+      </div>
+    );
+  }
+
+  const bgClass = type === 'back'
+    ? selected
+      ? 'bg-[#3b9ee8] ring-2 ring-inset ring-[#0f2462]'
+      : tickDirection === 'up'
+        ? 'bg-[#a7f3d0]'
+        : tickDirection === 'down'
+          ? 'bg-[#fecaca]'
+          : 'bg-[#72BBEF]'
+    : selected
+      ? 'bg-[#f47d98] ring-2 ring-inset ring-[#0f2462]'
+      : tickDirection === 'up'
+        ? 'bg-[#a7f3d0]'
+        : tickDirection === 'down'
+          ? 'bg-[#fecaca]'
+          : 'bg-[#FAA9BA]';
+
+  const inner = (
+    <>
+      <span className="text-[14px] font-black leading-none text-black">{odds.toFixed(2)}</span>
+      <span className="mt-0.5 text-[10px] font-semibold leading-none text-[#343a40]">
+        {stake >= 1000 ? `${Math.round(stake / 1000)}K` : stake}
+      </span>
+    </>
+  );
+
+  // Not logged in — plain div, no interaction, no cursor pointer
+  if (!isLoggedIn) {
+    return (
+      <div className={clsx('flex h-[38px] w-full flex-col items-center justify-center border-r border-white text-center', bgClass)}>
+        {inner}
       </div>
     );
   }
@@ -76,27 +108,10 @@ function OddsCellButton({
       onClick={handleClick}
       className={clsx(
         'flex h-[38px] w-full flex-col items-center justify-center border-r border-white text-center transition-colors',
-        type === 'back'
-          ? selected
-            ? 'bg-[#3b9ee8] ring-2 ring-inset ring-[#0f2462]'
-            : tickDirection === 'up'
-              ? 'bg-[#a7f3d0]'
-              : tickDirection === 'down'
-                ? 'bg-[#fecaca]'
-                : 'bg-[#72BBEF] hover:bg-[#5baieb]'
-          : selected
-            ? 'bg-[#f47d98] ring-2 ring-inset ring-[#0f2462]'
-            : tickDirection === 'up'
-              ? 'bg-[#a7f3d0]'
-              : tickDirection === 'down'
-                ? 'bg-[#fecaca]'
-                : 'bg-[#FAA9BA] hover:bg-[#f794a9]'
+        type === 'back' ? (selected ? bgClass : `${bgClass} hover:bg-[#5baee8]`) : (selected ? bgClass : `${bgClass} hover:bg-[#f794a9]`)
       )}
     >
-      <span className="text-[14px] font-black leading-none text-black">{odds.toFixed(2)}</span>
-      <span className="mt-0.5 text-[10px] font-semibold leading-none text-[#343a40]">
-        {stake >= 1000 ? `${Math.round(stake / 1000)}K` : stake}
-      </span>
+      {inner}
     </button>
   );
 }
@@ -146,6 +161,7 @@ function resolveLiveMarket(
 export function MatchItem({ match }: { match: Match }) {
   const { getLiveMarketTick } = useLiveFeed();
   const { selections, removeSelection } = useBetSlip();
+  const { isLoggedIn } = useAuth();
   const [inlineSelId, setInlineSelId] = useState<string>('');
 
   const title = `${match.teamA} v ${match.teamB}`;
@@ -227,6 +243,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={market1.back.suspended}
                 tickDirection={r1.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
               <OddsCellButton
                 matchId={match.id}
@@ -238,6 +255,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={market1.lay.suspended}
                 tickDirection={r1.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
             </>
           ) : (
@@ -256,6 +274,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={marketX.back.suspended}
                 tickDirection={rX.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
               <OddsCellButton
                 matchId={match.id}
@@ -267,6 +286,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={marketX.lay.suspended}
                 tickDirection={rX.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
             </>
           ) : (
@@ -285,6 +305,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={market2.back.suspended}
                 tickDirection={r2.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
               <OddsCellButton
                 matchId={match.id}
@@ -296,6 +317,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={market2.lay.suspended}
                 tickDirection={r2.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
             </>
           ) : (
@@ -358,6 +380,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={market1.back.suspended}
                 tickDirection={r1.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
               <OddsCellButton
                 matchId={match.id}
@@ -369,6 +392,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={market1.lay.suspended}
                 tickDirection={r1.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
             </>
           ) : (
@@ -387,6 +411,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={marketX.back.suspended}
                 tickDirection={rX.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
               <OddsCellButton
                 matchId={match.id}
@@ -398,6 +423,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={marketX.lay.suspended}
                 tickDirection={rX.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
             </>
           ) : (
@@ -416,6 +442,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={market2.back.suspended}
                 tickDirection={r2.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
               <OddsCellButton
                 matchId={match.id}
@@ -427,6 +454,7 @@ export function MatchItem({ match }: { match: Match }) {
                 suspended={market2.lay.suspended}
                 tickDirection={r2.dir}
                 onAfterSelect={setInlineSelId}
+                isLoggedIn={isLoggedIn}
               />
             </>
           ) : (
