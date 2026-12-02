@@ -100,13 +100,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       hydrateFromSupabase();
 
-      const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
         if (!session?.user) {
           setAccessToken(null);
           setIsLoggedIn(false);
           setUser(dummyUser);
         } else {
           setAccessToken(session.access_token);
+          // On token refresh keep isLoggedIn true; on SIGNED_IN re-hydrate profile
+          if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+            setIsLoggedIn(true);
+          }
         }
       });
 
