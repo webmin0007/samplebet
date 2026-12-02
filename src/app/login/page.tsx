@@ -58,15 +58,20 @@ function LoginForm() {
         </h1>
 
         <form onSubmit={handleSubmit} className="space-y-3">
-          <input
-            type="text"
-            required
-            autoComplete="username"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="Email / Username / Phone"
-            className="h-10 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] placeholder:text-gray-500 focus:border-[#1a3da6] focus:outline-none"
-          />
+          <div>
+            <input
+              type="text"
+              required
+              autoComplete="username"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="Email / Username / Mobile No."
+              className="h-10 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] placeholder:text-gray-500 focus:border-[#1a3da6] focus:outline-none"
+            />
+            <p className="mt-1 text-[10px] text-gray-500">
+              Login with your email, username, or 10-digit mobile number
+            </p>
+          </div>
 
           <div className="relative">
             <input

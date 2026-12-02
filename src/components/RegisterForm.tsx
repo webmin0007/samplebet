@@ -27,6 +27,12 @@ export function RegisterForm() {
     e.preventDefault();
     if (submitting) return;
 
+    // Normalize phone: strip +91 or leading 0, keep 10 digits
+    const rawPhone = phone.trim().replace(/^\+91/, '').replace(/^0/, '');
+    if (rawPhone && !/^\d{10}$/.test(rawPhone)) {
+      showToast('Mobile number must be 10 digits', 'error');
+      return;
+    }
     if (password.length < 8) {
       showToast('Password must be at least 8 characters', 'error');
       return;
@@ -40,7 +46,7 @@ export function RegisterForm() {
     const res = await signup({
       username: username.trim(),
       email: email.trim(),
-      phone,
+      phone: rawPhone,
       password,
       campaignCode,
     });
@@ -69,18 +75,24 @@ export function RegisterForm() {
           <X className="h-4 w-4" />
         </Link>
 
-        <h1 className="mb-4 text-center text-lg font-black uppercase text-[#0f2462]">SIGN UP</h1>
+        <h1 className="mb-1 text-center text-lg font-black uppercase text-[#0f2462]">SIGN UP</h1>
+        <p className="mb-3 text-center text-[10px] text-gray-500">
+          You can login later with your username, email, or mobile number
+        </p>
 
         <form onSubmit={handleSubmit} className="space-y-2.5">
-          <input
-            type="text"
-            required
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="Username"
-            className="h-9 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] focus:border-[#1a3da6] focus:outline-none"
-          />
+          <div>
+            <input
+              type="text"
+              required
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Username"
+              className="h-9 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] focus:border-[#1a3da6] focus:outline-none"
+            />
+            <p className="mt-0.5 text-[10px] text-gray-400">Used to login — choose carefully</p>
+          </div>
 
           <input
             type="email"
@@ -92,14 +104,19 @@ export function RegisterForm() {
             className="h-9 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] focus:border-[#1a3da6] focus:outline-none"
           />
 
-          <input
-            type="tel"
-            autoComplete="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="Mobile Number (optional)"
-            className="h-9 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] focus:border-[#1a3da6] focus:outline-none"
-          />
+          <div>
+            <input
+              type="tel"
+              required
+              autoComplete="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Mobile Number (10 digits)"
+              maxLength={13}
+              className="h-9 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] focus:border-[#1a3da6] focus:outline-none"
+            />
+            <p className="mt-0.5 text-[10px] text-gray-400">Used to login — 10-digit Indian mobile</p>
+          </div>
 
           <div className="relative">
             <input
