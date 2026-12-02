@@ -16,7 +16,7 @@ function LoginForm() {
   const { login } = useAuth();
   const { showToast } = useToast();
 
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -25,13 +25,16 @@ function LoginForm() {
     e.preventDefault();
     if (submitting) return;
     setSubmitting(true);
-    const res = await login(email, password);
+    const res = await login(identifier, password);
     setSubmitting(false);
     if (res.success) {
       showToast(res.message || 'Logged in successfully!', 'success');
       router.push(redirectUrl);
     } else {
       showToast(res.message || 'Invalid credentials', 'error');
+      if (res.needsVerification) {
+        // Keep form open so user sees the message
+      }
     }
   };
 
@@ -56,12 +59,12 @@ function LoginForm() {
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <input
-            type="email"
+            type="text"
             required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email address"
+            autoComplete="username"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder="Email / Username / Phone"
             className="h-10 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] placeholder:text-gray-500 focus:border-[#1a3da6] focus:outline-none"
           />
 

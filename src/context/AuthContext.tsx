@@ -158,19 +158,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (identifier: string, password: string): Promise<AuthResult> => {
     const raw = identifier.trim();
     if (!raw || !password) {
-      return { success: false, message: 'Please enter your email and password' };
+      return { success: false, message: 'Please enter your credentials and password' };
     }
 
     const supabase = isLiveSupabaseActive() ? getSupabaseBrowserClient() : null;
 
     if (supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: raw,
-        password,
-      });
+      // Resolve username / phone to email if identifier is not an email address
+      let email = raw;
+      const isEmail = raw.includes('@');
+      if (!isEmail) {
+        try {
+          const res = await fetch('/api/auth/resolve-identifier', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier: raw }),
+          });
+          const json = await res.json();
+          if (!res.ok || !json.email) {
+            return { success: false, message: 'Account not found. Check your username or phone number.' };
+          }
+          email = json.email;
+        } catch {
+          return { success: false, message: 'Unable to reach authentication service' };
+        }
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
       if (error || !data.user) {
-        return { success: false, message: error?.message || 'Invalid credentials' };
+        if (error?.message?.toLowerCase().includes('email not confirmed')) {
+          return {
+            success: false,
+            message: 'Please verify your email before logging in. Check your inbox.',
+            needsVerification: true,
+          };
+        }
+        return { success: false, message: 'Invalid credentials' };
       }
 
       setAccessToken(data.session?.access_token || null);
