@@ -10,6 +10,9 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = getSupabaseAdminClient();
+    if (!supabase) {
+      return NextResponse.json({ error: 'Service unavailable' }, { status: 503 });
+    }
 
     // Normalize phone: strip leading 0 or +91 so both formats match
     const phoneNormalized = val.replace(/^\+91/, '').replace(/^0/, '');
