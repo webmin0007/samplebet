@@ -15,12 +15,18 @@ export function getSupabaseBrowserClient(): SupabaseClient | null {
   }
 
   if (!browserClient) {
+    const isHttps =
+      typeof window !== 'undefined' && window.location.protocol === 'https:';
+
     browserClient = createBrowserClient(envConfig.supabaseUrl, envConfig.supabaseAnonKey, {
       cookieOptions: {
-        // 15 days in seconds — session rolls forward on activity, expires after inactivity
+        // 15 days — session rolls forward on activity, expires after inactivity
         maxAge: 60 * 60 * 24 * 15,
+        path: '/',
         sameSite: 'lax',
-        secure: typeof window !== 'undefined' && window.location.protocol === 'https:',
+        // Must be true on production (HTTPS), false on localhost (HTTP) so cookies
+        // are actually written. Vercel uses HTTPS, so this will be true there.
+        secure: isHttps,
       },
       realtime: {
         params: { eventsPerSecond: 10 },
