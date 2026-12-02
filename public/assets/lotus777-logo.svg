@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 108" role="img" aria-labelledby="title desc">
+  <title id="title">LOTUS777</title>
+  <desc id="desc">LOTUS777 sports arena logo</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF4A8"/>
+      <stop offset=".45" stop-color="#FACC15"/>
+      <stop offset="1" stop-color="#E89A08"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#06291F" flood-opacity=".45"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <path fill="url(#gold)" d="M48 8c7 16 20 27 39 32-19 5-32 16-39 34C41 56 28 45 9 40c19-5 32-16 39-32Z"/>
+    <path fill="#fff" fill-opacity=".92" d="M48 21c4 9 11 15 21 19-10 3-17 10-21 20-4-10-11-17-21-20 10-4 17-10 21-19Z"/>
+    <text x="96" y="68" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="53" font-weight="900" letter-spacing="-2">LOTUS</text>
+    <text x="282" y="68" fill="url(#gold)" font-family="Arial, Helvetica, sans-serif" font-size="53" font-weight="900" letter-spacing="-3">777</text>
+    <text x="98" y="91" fill="#D1FAE5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="4">SPORTS ARENA</text>
+  </g>
+</svg>
