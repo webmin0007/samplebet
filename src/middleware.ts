@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { createServerClient } from '@supabase/ssr';
 
 const USER_PROTECTED = [
   '/account',
@@ -13,7 +14,6 @@ const USER_PROTECTED = [
   '/bonus-statement',
   '/profit-loss',
   '/deposit-turnover',
-  // Match & game detail pages — login required to view/bet
   '/match',
   '/exchange_sports',
   '/casino',
@@ -24,17 +24,9 @@ const USER_PROTECTED = [
 
 const ADMIN_PROTECTED = ['/admin'];
 
-const SB_PROJECT_REF = (process.env.NEXT_PUBLIC_SUPABASE_URL || '')
-  .replace(/^https?:\/\//, '')
-  .split('.')[0];
+const INACTIVITY_WINDOW_SECONDS = 60 * 60 * 24 * 15; // 15 days
 
-function hasSupabaseSessionCookie(req: NextRequest): boolean {
-  if (!SB_PROJECT_REF) return false;
-  const cookie = req.cookies.get(`sb-${SB_PROJECT_REF}-auth-token`);
-  return Boolean(cookie?.value);
-}
-
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   const needsUser = USER_PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -44,15 +36,46 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  if (!hasSupabaseSessionCookie(req)) {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  // Supabase not configured — fail open so build/preview works
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return NextResponse.next();
+  }
+
+  const response = NextResponse.next({ request: req });
+
+  const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookies: {
+      getAll: () => req.cookies.getAll(),
+      setAll: (cookiesToSet) => {
+        cookiesToSet.forEach(({ name, value, options }) => {
+          // Roll session cookie forward on every request — resets 15-day inactivity window
+          response.cookies.set({
+            name,
+            value,
+            ...options,
+            maxAge: INACTIVITY_WINDOW_SECONDS,
+          });
+        });
+      },
+    },
+  });
+
+  // getSession() reads cookies only (no network call) — fast for hover-prefetch requests.
+  // @supabase/ssr auto-refreshes the token when it's about to expire via the cookie adapter.
+  const { data: { session } } = await supabase.auth.getSession();
+  const user = session?.user ?? null;
+
+  if (!user) {
     const loginUrl = new URL('/login', req.url);
     loginUrl.searchParams.set('redirect', pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  // Admin role is validated inside the /admin layout and all /api/admin routes
-  // via requireAdmin(); the middleware only gates presence of a session here.
-  return NextResponse.next();
+  // Admin role is enforced inside the /admin layout and /api/admin/* routes
+  return response;
 }
 
 export const config = {
