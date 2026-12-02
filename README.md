@@ -1,1 +1,1 @@
-hey this repo is sample repo of bet.
+hey,this repo is sample repo of bet.
