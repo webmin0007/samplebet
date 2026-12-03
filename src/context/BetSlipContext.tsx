@@ -14,6 +14,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useWallet } from '@/context/WalletContext';
 import { useToast } from '@/context/ToastContext';
 import { isLiveSupabaseActive } from '@/lib/env';
+import { computeBetRiskAndProfit } from '@/lib/providers/sports/odds-math';
 
 interface BetSlipContextType {
   selections: BetSelection[];
@@ -158,8 +159,19 @@ export function BetSlipProvider({ children }: { children: ReactNode }) {
       return { success: false, message: 'Add a valid stake to each pick' };
     }
 
-    const totalStake = selections.reduce((sum, s) => sum + (s.stake || 0), 0);
-    if (totalStake > balance) {
+    const totalLiability = selections.reduce((sum, s) => {
+      const risk = computeBetRiskAndProfit({
+        format: s.format,
+        type: s.type,
+        odds: s.odds,
+        stake: s.stake || 0,
+        line: s.line,
+        rate: s.rate,
+      });
+      return sum + risk.liability;
+    }, 0);
+
+    if (totalLiability > balance) {
       showToast('Insufficient available balance', 'error');
       return { success: false, message: 'Insufficient available balance' };
     }
@@ -185,11 +197,11 @@ export function BetSlipProvider({ children }: { children: ReactNode }) {
       setPlacedBets((prev) => [...newPlacedBets, ...prev]);
 
       const nextBalance =
-        typeof json.balance === 'number' ? json.balance : balance - totalStake;
-      applyWalletUpdate(nextBalance, exposure + totalStake, {
+        typeof json.balance === 'number' ? json.balance : balance - totalLiability;
+      applyWalletUpdate(nextBalance, exposure + totalLiability, {
         id: `txn-${Date.now()}`,
         type: 'bet',
-        amount: totalStake,
+        amount: totalLiability,
         description: `Bet: ${selections.map((s) => s.marketLabel).join(', ')}`,
         date: new Date().toISOString().slice(0, 10),
         balance: nextBalance,

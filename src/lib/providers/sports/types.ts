@@ -1,7 +1,8 @@
-import type { Match, Sport } from '@/types';
+import type { ExchangeMarket, ExchangeMarketResult, Match, Sport } from '@/types';
 
 export interface OddsTick {
-  type: 'odds_tick' | 'connected' | 'closed';
+  type: 'odds_tick' | 'connected' | 'closed' | 'market_update' | 'market_remove' | 'market_result' | 'event_update';
+  provider?: 'api' | 'mock';
   matchId: string;
   marketIndex?: number;
   marketLabel?: string;
@@ -9,7 +10,16 @@ export interface OddsTick {
   layOdds?: number;
   backStake?: number;
   layStake?: number;
+  suspended?: boolean;
   direction?: 'up' | 'down';
+  market?: ExchangeMarket;
+  marketRemovedId?: string;
+  marketResult?: ExchangeMarketResult;
+  eventPatch?: {
+    inplay?: boolean;
+    state?: string;
+    name?: string;
+  };
   timestamp: number;
 }
 

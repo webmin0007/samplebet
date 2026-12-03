@@ -1,27 +1,93 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, Tv } from 'lucide-react';
 import { Match } from '@/types';
+import { getMatchWidgetUrls, openLiveTvPopup } from '@/lib/widgets/scoreWidget';
 
 export function MatchScorecard({ match }: { match: Match }) {
   const [open, setOpen] = useState(true);
   const s = match.sportId;
+  const widgetUrls = getMatchWidgetUrls(match.id);
 
   return (
-    <div className="overflow-hidden border border-[#dee2e6] bg-white">
-      <button
-        type="button"
-        onClick={() => setOpen((p) => !p)}
-        className="flex w-full items-center justify-between bg-[#0f2462] px-3 py-1.5 text-xs font-bold uppercase text-white"
-      >
-        <span>SCORECARD</span>
-        {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-      </button>
+    <div id="scorecard" className="overflow-hidden border border-[#dee2e6] bg-white">
+      <div className="flex items-center justify-between bg-[#0f2462] px-3 py-1.5 text-xs font-bold uppercase text-white">
+        <button
+          type="button"
+          onClick={() => setOpen((p) => !p)}
+          className="flex items-center gap-1.5"
+        >
+          <span>SCORECARD</span>
+          {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+
+        {widgetUrls && (
+          <div className="flex items-center gap-1.5">
+            <a
+              href={widgetUrls.scorecardUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 rounded bg-white/15 px-2 py-0.5 text-[10px] font-black text-white hover:bg-white/25"
+            >
+              <span>Live Scorecard</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+            <button
+              type="button"
+              onClick={() => openLiveTvPopup(widgetUrls.liveTvUrl)}
+              className="flex items-center gap-1 rounded bg-[#fab418] px-2 py-0.5 text-[10px] font-black text-black hover:brightness-95"
+            >
+              <Tv className="h-3 w-3" />
+              <span>Live TV</span>
+            </button>
+          </div>
+        )}
+      </div>
 
       {open && (
         <div className="bg-[#0B1736] text-white">
-          {s === 'cricket' && (
+          {match.id.startsWith('ev_') ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#081A4B] via-[#0f2462] to-[#134224] px-4 py-3 text-xs">
+              <div>
+                <p className="text-sm font-black text-white">
+                  {match.teamB ? `${match.teamA} v ${match.teamB}` : match.teamA}
+                </p>
+                <p className="mt-0.5 text-[11px] text-gray-300">{match.league}</p>
+              </div>
+              <div className="flex flex-col items-end gap-1.5 text-right">
+                <span className="rounded bg-[#fab418] px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                  {match.isLive ? 'IN PLAY' : 'UPCOMING'}
+                </span>
+                {match.score && (
+                  <p className="text-xs font-bold text-[#a7f3d0]">{match.score}</p>
+                )}
+                {widgetUrls && (
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <a
+                      href={widgetUrls.scorecardUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded border border-white/30 bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase text-white hover:bg-white/20"
+                    >
+                      <span>Open Scorecard</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => openLiveTvPopup(widgetUrls.liveTvUrl)}
+                      className="inline-flex items-center gap-1 rounded bg-[#ef4444] px-2.5 py-1 text-[10px] font-black uppercase text-white hover:bg-red-600"
+                    >
+                      <Tv className="h-3 w-3" />
+                      <span>Watch Live TV</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              {s === 'cricket' && (
             <div className="space-y-2 bg-gradient-to-b from-[#081A4B] via-[#0B2A26] to-[#134224] p-3 text-[11px]">
               <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2">
                 <div>
@@ -192,6 +258,8 @@ export function MatchScorecard({ match }: { match: Match }) {
               </span>
               <span className="font-bold text-white">{match.teamB}</span>
             </div>
+          )}
+            </>
           )}
         </div>
       )}

@@ -1,5 +1,6 @@
 import { getServerEnv } from '@/lib/env';
 import { MockSportsProvider } from './mock-provider';
+import { FancyOddsProvider } from './fancyodds-provider';
 import type { SportsDataProvider } from './types';
 
 let cached: SportsDataProvider | null = null;
@@ -10,10 +11,7 @@ export function getSportsProvider(): SportsDataProvider {
   const { sportsFeedProvider } = getServerEnv();
 
   if (sportsFeedProvider === 'api') {
-    // Future: return new ApiSportsProvider(getServerEnv().sportsFeedWsUrl, ...).
-    // For now we fall through to the mock so the app keeps working until the real
-    // provider class is implemented and swapped in here.
-    cached = new MockSportsProvider();
+    cached = new FancyOddsProvider();
     return cached;
   }
 

@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { Star } from 'lucide-react';
-import { matches } from '@/data/matches';
 import { useBetSlip } from '@/context/BetSlipContext';
+import { useSports } from '@/context/SportsContext';
 import { MatchItem } from '@/components/MatchItem';
 
 export default function MultiMarketsPage() {
   const { multiMarketIds, toggleMultiMarket } = useBetSlip();
+  const { matches } = useSports();
   const pinnedMatches = matches.filter((m) => multiMarketIds.includes(m.id));
 
   return (

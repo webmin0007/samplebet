@@ -11,7 +11,6 @@ import { useToast } from '@/context/ToastContext';
 import { useSearch } from '@/context/SearchContext';
 import { BrandLogo } from '@/components/BrandLogo';
 import { SportIcon } from '@/components/SportIcon';
-import { matches } from '@/data/matches';
 import { casinoGames } from '@/data/casino';
 import {
   PRIMARY_NAV_ITEMS,
@@ -19,6 +18,7 @@ import {
   formatMatchSlashDate,
   toExchangeSportPath,
 } from '@/data/reddy66';
+import { useSports } from '@/context/SportsContext';
 
 const USER_DROPDOWN_LINKS = [
   { label: 'Account Statement', href: '/account-statement' },
@@ -44,6 +44,7 @@ export function Navbar() {
   const { balance, bonusBalance, exposure } = useWallet();
   const { showToast } = useToast();
   const { query, setQuery } = useSearch();
+  const { matches } = useSports();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -51,24 +52,15 @@ export function Navbar() {
   const [skinMenuOpen, setSkinMenuOpen] = useState(false);
   const [selectedLang, setSelectedLang] = useState('EN');
 
-  const searchRef = useRef<HTMLDivElement>(null);
-  const userMenuRef = useRef<HTMLDivElement>(null);
-  const balanceInfoRef = useRef<HTMLDivElement>(null);
-  const skinRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (searchRef.current && !searchRef.current.contains(target)) {
+      if (headerRef.current && !headerRef.current.contains(target)) {
         setSearchOpen(false);
-      }
-      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setUserDropdownOpen(false);
-      }
-      if (balanceInfoRef.current && !balanceInfoRef.current.contains(target)) {
         setBalanceInfoOpen(false);
-      }
-      if (skinRef.current && !skinRef.current.contains(target)) {
         setSkinMenuOpen(false);
       }
     };
@@ -97,7 +89,7 @@ export function Navbar() {
         )
         .slice(0, 5),
     };
-  }, [query]);
+  }, [query, matches]);
 
   const isNavActive = (item: (typeof PRIMARY_NAV_ITEMS)[number]) => {
     if (item.href === '/') return pathname === '/' && item.label === 'HOME';
@@ -111,20 +103,114 @@ export function Navbar() {
     return pathname === item.href && item.label !== 'PREDIX';
   };
 
+  const renderUserMenu = (isMobile = false) => (
+    <div className="absolute right-0 top-full z-[120] mt-1 w-52 border border-[#dee2e6] bg-white text-[#212529] shadow-xl">
+      <div className="max-h-[420px] divide-y divide-[#dee2e6] overflow-y-auto">
+        {isMobile && (
+          <div className="grid grid-cols-2 gap-1 bg-[#f2f2f2] p-1.5">
+            <Link
+              href="/transactions/deposit"
+              onClick={() => setUserDropdownOpen(false)}
+              className="flex h-8 items-center justify-center bg-[#008000] text-[11px] font-bold uppercase text-white"
+            >
+              Deposit
+            </Link>
+            <Link
+              href="/transactions/withdraw"
+              onClick={() => setUserDropdownOpen(false)}
+              className="flex h-8 items-center justify-center bg-[#FF0000] text-[11px] font-bold uppercase text-white"
+            >
+              Withdraw
+            </Link>
+            <Link
+              href="/bonus_rewards"
+              onClick={() => setUserDropdownOpen(false)}
+              className="col-span-2 flex h-7 items-center justify-center bg-[#fab418] text-[11px] font-black uppercase text-[#0f2462]"
+            >
+              Check Bonuses
+            </Link>
+          </div>
+        )}
+        {USER_DROPDOWN_LINKS.map((item) => (
+          <Link
+            key={item.label}
+            href={item.href}
+            onClick={() => setUserDropdownOpen(false)}
+            className="block px-3 py-2 text-xs font-bold text-[#212529] hover:bg-[#f2f2f2]"
+          >
+            {item.label}
+          </Link>
+        ))}
+        <div className="flex items-center justify-between px-3 py-2 text-xs font-bold">
+          <label htmlFor={isMobile ? 'mob-lang-select' : 'desk-lang-select'}>Language</label>
+          <select
+            id={isMobile ? 'mob-lang-select' : 'desk-lang-select'}
+            value={selectedLang}
+            onChange={(e) => {
+              setSelectedLang(e.target.value);
+              showToast(`Language changed to ${e.target.value}`, 'success');
+            }}
+            className="border border-[#8f8f8f] bg-white px-1.5 py-0.5 text-[11px]"
+          >
+            <option value="EN">EN</option>
+            <option value="HI">HI</option>
+            <option value="TE">TE</option>
+          </select>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setUserDropdownOpen(false);
+            logout();
+            showToast('Logged out successfully', 'success');
+          }}
+          className="block w-full px-3 py-2 text-left text-xs font-bold text-[#FF0000] hover:bg-red-50"
+        >
+          Logout
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderSkinMenu = () => (
+    <div className="absolute right-0 top-full z-[120] mt-1 w-32 border border-[#dee2e6] bg-white text-[#212529] shadow-xl">
+      {SITE_SKINS.map((skin) => (
+        <button
+          key={skin.id}
+          type="button"
+          disabled={skin.current}
+          onClick={() => {
+            setSkinMenuOpen(false);
+            showToast(`Switched preview skin: ${skin.label}`, 'success');
+          }}
+          className={clsx(
+            'block w-full border-b border-[#dee2e6] px-3 py-1.5 text-left text-xs font-bold',
+            skin.current ? 'cursor-not-allowed bg-[#0f2462] text-white' : 'hover:bg-[#f2f2f2]'
+          )}
+        >
+          {skin.label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
-    <header className="sticky top-0 z-50 bg-[#1a3da6] text-white shadow-sm">
+    <header ref={headerRef} className="sticky top-0 z-50 bg-[#1a3da6] text-white shadow-sm">
       {/* Desktop Top Bar (min-width: 921px) */}
       <div className="web-view flex items-center justify-between gap-2 px-3 pt-[5px] pb-1.5">
         <BrandLogo compact />
 
         <div className="flex items-center gap-2">
           {/* Expandable Search ("All Events") */}
-          <div ref={searchRef} className="relative flex items-center">
+          <div className="relative flex items-center">
             {searchOpen ? (
               <div className="relative flex items-center">
                 <input
+                  id="navbar-search-desktop"
+                  name="search"
                   type="text"
                   autoFocus
+                  aria-label="Search all events"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="All Events"
@@ -154,7 +240,7 @@ export function Navbar() {
             )}
 
             {searchOpen && query.trim().length > 0 && (
-              <div className="absolute right-0 top-full z-[100] mt-1 w-[310px] border border-[#dee2e6] bg-white text-[#212529] shadow-xl">
+              <div className="absolute right-0 top-full z-[120] mt-1 w-[310px] border border-[#dee2e6] bg-white text-[#212529] shadow-xl">
                 <div className="max-h-[300px] divide-y divide-[#dee2e6] overflow-y-auto">
                   {searchResults.matches.length === 0 && searchResults.games.length === 0 ? (
                     <p className="px-3 py-3 text-center text-xs text-gray-500">
@@ -181,7 +267,7 @@ export function Navbar() {
                               </span>
                             </div>
                             <p className="truncate text-xs font-bold text-[#212529]">
-                              {m.teamA} v {m.teamB}
+                              {m.teamB ? `${m.teamA} v ${m.teamB}` : m.teamA}
                             </p>
                           </div>
                         </button>
@@ -196,9 +282,7 @@ export function Navbar() {
                           }}
                           className="flex w-full items-center justify-between px-3 py-2 text-left hover:bg-[#f2f2f2]"
                         >
-                          <span className="truncate text-xs font-bold text-[#212529]">
-                            {g.name}
-                          </span>
+                          <span className="truncate text-xs font-bold text-[#212529]">{g.name}</span>
                           <span className="text-[10px] font-bold uppercase text-[#0f2462]">
                             {g.provider}
                           </span>
@@ -213,10 +297,7 @@ export function Navbar() {
 
           {!isLoggedIn ? (
             <>
-              <Link
-                href="/rules"
-                className="px-2 text-[14px] font-bold text-white hover:underline"
-              >
+              <Link href="/rules" className="px-2 text-[14px] font-bold text-white hover:underline">
                 Rules
               </Link>
               <Link
@@ -262,7 +343,7 @@ export function Navbar() {
                   Bonus: <strong className="font-bold">{bonusBalance.toFixed(2)}</strong>
                 </span>
 
-                <div ref={balanceInfoRef} className="relative flex items-center gap-1">
+                <div className="relative flex items-center gap-1">
                   <span>
                     Balance:{' '}
                     <strong className="font-bold">
@@ -281,7 +362,7 @@ export function Navbar() {
                     <Info className="h-3.5 w-3.5" />
                   </button>
                   {balanceInfoOpen && (
-                    <div className="absolute right-0 top-full z-[90] mt-1.5 w-44 border border-[#dee2e6] bg-white p-2.5 text-[11px] text-[#212529] shadow-lg font-sans">
+                    <div className="absolute right-0 top-full z-[120] mt-1.5 w-44 border border-[#dee2e6] bg-white p-2.5 text-[11px] font-sans text-[#212529] shadow-lg">
                       <p className="flex justify-between">
                         <span>Cashable:</span>
                         <strong>{balance.toFixed(2)}</strong>
@@ -299,94 +380,34 @@ export function Navbar() {
                 </Link>
               </div>
 
-              {/* Username Dropdown (16 menu items matching reference) */}
-              <div ref={userMenuRef} className="relative">
+              <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setUserDropdownOpen((p) => !p)}
+                  onClick={() => {
+                    setUserDropdownOpen((p) => !p);
+                    setSkinMenuOpen(false);
+                  }}
                   className="flex items-center gap-1 bg-[#0f2462] px-2.5 py-1.5 text-xs font-bold text-white hover:bg-[#091744]"
                 >
                   <span className="max-w-[100px] truncate">{user.username || user.name}</span>
                   <ChevronDown className="h-3.5 w-3.5" />
                 </button>
-                {userDropdownOpen && (
-                  <div className="absolute right-0 top-full z-[100] mt-1 w-48 border border-[#dee2e6] bg-white text-[#212529] shadow-xl">
-                    <div className="max-h-[420px] divide-y divide-[#dee2e6] overflow-y-auto">
-                      {USER_DROPDOWN_LINKS.map((item) => (
-                        <Link
-                          key={item.label}
-                          href={item.href}
-                          onClick={() => setUserDropdownOpen(false)}
-                          className="block px-3 py-2 text-xs font-bold text-[#212529] hover:bg-[#f2f2f2]"
-                        >
-                          {item.label}
-                        </Link>
-                      ))}
-                      <div className="flex items-center justify-between px-3 py-2 text-xs font-bold">
-                        <span>Language</span>
-                        <select
-                          value={selectedLang}
-                          onChange={(e) => {
-                            setSelectedLang(e.target.value);
-                            showToast(`Language changed to ${e.target.value}`, 'success');
-                          }}
-                          className="border border-[#8f8f8f] bg-white px-1.5 py-0.5 text-[11px]"
-                        >
-                          <option value="EN">EN</option>
-                          <option value="HI">HI</option>
-                          <option value="TE">TE</option>
-                        </select>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setUserDropdownOpen(false);
-                          logout();
-                          showToast('Logged out successfully', 'success');
-                        }}
-                        className="block w-full px-3 py-2 text-left text-xs font-bold text-[#FF0000] hover:bg-red-50"
-                      >
-                        Logout
-                      </button>
-                    </div>
-                  </div>
-                )}
+                {userDropdownOpen && renderUserMenu(false)}
               </div>
 
-              {/* SK/IN Switcher */}
-              <div ref={skinRef} className="relative">
+              <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setSkinMenuOpen((p) => !p)}
-                  className="flex h-7 w-7 flex-col items-center justify-center rounded-full bg-white text-[8px] font-black leading-[8px] text-[#0f2462]"
+                  onClick={() => {
+                    setSkinMenuOpen((p) => !p);
+                    setUserDropdownOpen(false);
+                  }}
+                  className="flex h-7 items-center justify-center rounded-full bg-white px-2 text-[9px] font-black whitespace-nowrap text-[#0f2462]"
                   aria-label="Site skin switcher"
                 >
-                  <span>SK</span>
-                  <span>IN</span>
+                  SK/IN
                 </button>
-                {skinMenuOpen && (
-                  <div className="absolute right-0 top-full z-[100] mt-1 w-32 border border-[#dee2e6] bg-white text-[#212529] shadow-xl">
-                    {SITE_SKINS.map((skin) => (
-                      <button
-                        key={skin.id}
-                        type="button"
-                        disabled={skin.current}
-                        onClick={() => {
-                          setSkinMenuOpen(false);
-                          showToast(`Switched preview skin: ${skin.label}`, 'success');
-                        }}
-                        className={clsx(
-                          'block w-full border-b border-[#dee2e6] px-3 py-1.5 text-left text-xs font-bold',
-                          skin.current
-                            ? 'cursor-not-allowed bg-[#0f2462] text-white'
-                            : 'hover:bg-[#f2f2f2]'
-                        )}
-                      >
-                        {skin.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {skinMenuOpen && renderSkinMenu()}
               </div>
             </>
           )}
@@ -396,7 +417,7 @@ export function Navbar() {
       {/* Mobile Top Bar (max-width: 920px) */}
       <div className="mob-view px-2 py-1.5">
         <div className="flex items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex min-w-0 items-center gap-1.5">
             {!isLoggedIn && (
               <Link href="/" aria-label="Home" className="text-white">
                 <Home className="h-5 w-5" />
@@ -405,90 +426,115 @@ export function Navbar() {
             <BrandLogo compact />
           </div>
 
-          {!isLoggedIn ? (
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setSearchOpen((p) => !p)}
-                className="p-1 text-white"
-                aria-label="Search"
-              >
-                <Search className="h-4 w-4" />
-              </button>
-              <Link href="/rules" className="text-xs font-bold text-white px-1">
-                Rules
-              </Link>
-              <Link
-                href="/register"
-                className="flex h-[30px] items-center bg-[#0f2462] px-2.5 text-xs font-bold text-white"
-              >
-                Sign Up
-              </Link>
-              <Link
-                href="/login"
-                className="flex h-[30px] items-center bg-white px-2.5 text-xs font-bold text-black"
-              >
-                Login
-              </Link>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2 text-right font-lato leading-tight">
-              <div className="text-[10px]">
-                <p>
-                  B: <strong>{bonusBalance.toFixed(0)}</strong> | Bal:{' '}
-                  <strong>{balance.toFixed(2)}</strong>
-                </p>
-                <div className="flex items-center justify-end gap-1.5">
-                  <Link href="/my-bets" className="underline">
-                    Exp: <strong>{exposure.toFixed(2)}</strong>
-                  </Link>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSearchOpen((p) => !p)}
+              className="p-1 text-white"
+              aria-label="Search events"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+
+            {!isLoggedIn ? (
+              <>
+                <Link href="/rules" className="px-1 text-xs font-bold text-white">
+                  Rules
+                </Link>
+                <Link
+                  href="/register"
+                  className="flex h-[30px] items-center bg-[#0f2462] px-2.5 text-xs font-bold text-white"
+                >
+                  Sign Up
+                </Link>
+                <Link
+                  href="/login"
+                  className="flex h-[30px] items-center bg-white px-2.5 text-xs font-bold text-black"
+                >
+                  Login
+                </Link>
+              </>
+            ) : (
+              <div className="flex items-center gap-1.5 text-right font-lato leading-tight">
+                <div className="text-[10px]">
+                  <p>
+                    B: <strong>{bonusBalance.toFixed(0)}</strong> | Bal:{' '}
+                    <strong>{balance.toFixed(2)}</strong>
+                  </p>
+                  <div className="flex items-center justify-end gap-1.5">
+                    <Link href="/my-bets" className="underline">
+                      Exp: <strong>{exposure.toFixed(2)}</strong>
+                    </Link>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserDropdownOpen((p) => !p);
+                          setSkinMenuOpen(false);
+                        }}
+                        className="flex items-center gap-0.5 font-bold underline"
+                        aria-label="Account menu"
+                      >
+                        <span className="max-w-[70px] truncate">{user.username || user.name}</span>
+                        <ChevronDown className="h-3 w-3" />
+                      </button>
+                      {userDropdownOpen && renderUserMenu(true)}
+                    </div>
+                  </div>
+                </div>
+                <div className="relative">
                   <button
                     type="button"
-                    onClick={() => setUserDropdownOpen((p) => !p)}
-                    className="flex items-center gap-0.5 font-bold underline"
+                    onClick={() => {
+                      setSkinMenuOpen((p) => !p);
+                      setUserDropdownOpen(false);
+                    }}
+                    className="flex h-6 items-center justify-center rounded-full bg-white px-1.5 text-[8px] font-black whitespace-nowrap text-[#0f2462]"
+                    aria-label="Site skin switcher"
                   >
-                    <span className="max-w-[70px] truncate">{user.username || user.name}</span>
-                    <ChevronDown className="h-3 w-3" />
+                    SK/IN
                   </button>
+                  {skinMenuOpen && renderSkinMenu()}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSkinMenuOpen((p) => !p)}
-                className="flex h-6 w-6 flex-col items-center justify-center rounded-full bg-white text-[7px] font-black leading-[7px] text-[#0f2462]"
-              >
-                <span>SK</span>
-                <span>IN</span>
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Mobile Expandable Search Input */}
         {searchOpen && (
           <div className="relative mt-1.5">
             <input
+              id="navbar-search-mobile"
+              name="searchMobile"
               type="text"
+              aria-label="Search all events"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="All Events"
               className="h-8 w-full bg-white px-2.5 text-xs text-[#212529] focus:outline-none"
             />
             {query.trim().length > 0 && (
-              <div className="absolute left-0 right-0 top-full z-[100] max-h-64 divide-y divide-[#dee2e6] overflow-y-auto border border-[#dee2e6] bg-white text-[#212529] shadow-lg">
-                {searchResults.matches.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      router.push(`${toExchangeSportPath(m.sportId)}/${m.id}`);
-                      setSearchOpen(false);
-                    }}
-                    className="block w-full px-3 py-2 text-left text-xs font-bold hover:bg-[#f2f2f2]"
-                  >
-                    {m.teamA} v {m.teamB}
-                  </button>
-                ))}
+              <div className="absolute left-0 right-0 top-full z-[120] max-h-64 divide-y divide-[#dee2e6] overflow-y-auto border border-[#dee2e6] bg-white text-[#212529] shadow-lg">
+                {searchResults.matches.length === 0 ? (
+                  <p className="px-3 py-2 text-center text-xs text-gray-500">
+                    No events found for &quot;{query}&quot;
+                  </p>
+                ) : (
+                  searchResults.matches.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        router.push(`${toExchangeSportPath(m.sportId)}/${m.id}`);
+                        setSearchOpen(false);
+                      }}
+                      className="block w-full px-3 py-2 text-left text-xs font-bold hover:bg-[#f2f2f2]"
+                    >
+                      {m.teamB ? `${m.teamA} v ${m.teamB}` : m.teamA}
+                    </button>
+                  ))
+                )}
               </div>
             )}
           </div>
@@ -497,17 +543,17 @@ export function Navbar() {
 
       {/* Logged-In Scrolling Marquee Bar */}
       {isLoggedIn && (
-        <div className="overflow-hidden border-t border-white/15 bg-[#1a3da6] py-0.5 text-[13px] font-medium text-white">
+        <div className="overflow-hidden border-t border-white/15 bg-[#1a3da6] py-0.5 text-[12px] font-medium text-white">
           <div className="marquee-track">
             WELCOME TO REDDY66 EXCHANGE • FASTEST DEPOSIT &amp; WITHDRAWAL 24/7 • CRICKET FANTASY11, AVIATOR &amp; LIVE CASINO AVAILABLE NOW • PLAY RESPONSIBLY
           </div>
         </div>
       )}
 
-      {/* Primary Horizontal Navigation Bar (26 Links) */}
+      {/* Primary Horizontal Navigation Bar */}
       <nav
         aria-label="Primary Navigation"
-        className="custom-scrollbar flex h-[46px] min-[921px]:h-[51.2px] items-center gap-4 overflow-x-auto border-t border-white/15 bg-[#1a3da6] px-3 text-[13px] min-[921px]:text-sm font-black uppercase text-white"
+        className="scrollbar-hide flex h-[46px] min-[921px]:h-[51.2px] items-center gap-4 overflow-x-auto border-t border-white/15 bg-[#1a3da6] px-3 text-[13px] min-[921px]:text-sm font-black uppercase text-white"
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const active = isNavActive(item);

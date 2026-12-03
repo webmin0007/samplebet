@@ -4,6 +4,8 @@ export const envConfig = {
   supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
   supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
   liveOddsWsUrl: process.env.NEXT_PUBLIC_LIVE_ODDS_WS_URL || '',
+  scoreWidgetUrl: process.env.NEXT_PUBLIC_SCORE_WIDGET_URL || 'https://score-staging.s3ven777.live',
+  scoreWidgetToken: process.env.NEXT_PUBLIC_SCORE_WIDGET_TOKEN || '',
   allowDemoLogin: (process.env.NEXT_PUBLIC_ALLOW_DEMO_LOGIN || 'false').toLowerCase() === 'true',
 };
 

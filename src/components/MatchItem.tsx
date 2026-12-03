@@ -6,10 +6,11 @@ import { MonitorPlay } from 'lucide-react';
 import clsx from 'clsx';
 import { Match, MarketGroup } from '@/types';
 import { useBetSlip } from '@/context/BetSlipContext';
-import { useLiveFeed } from '@/context/LiveFeedContext';
+import { useLiveFeed, type LiveMarketTick } from '@/context/LiveFeedContext';
 import { useAuth } from '@/context/AuthContext';
 import { InlineBetslip } from '@/components/InlineBetslip';
 import { formatMatchShortDate, toExchangeSportPath } from '@/data/reddy66';
+import { getMatchWidgetUrls, openLiveTvPopup } from '@/lib/widgets/scoreWidget';
 
 function OddsCellButton({
   matchId,
@@ -55,6 +56,11 @@ function OddsCellButton({
         type,
         odds,
         stake: 0,
+        marketId: market.marketId,
+        marketType: 'match_odds',
+        format: market.format || 'decimal',
+        runnerId: market.runnerId,
+        selectionName: market.label,
       });
       onAfterSelect?.(selId);
     }
@@ -133,12 +139,7 @@ function resolveLiveMarket(
   matchId: string,
   idx: number | null,
   fallback: MarketGroup | undefined,
-  getLiveMarketTick: (matchId: string, marketIndex: number) => {
-    backOdds: number;
-    layOdds: number;
-    direction: 'up' | 'down';
-    timestamp: number;
-  } | null
+  getLiveMarketTick: (matchId: string, marketIndex: number) => LiveMarketTick | null
 ) {
   if (!fallback || idx === null) {
     return { market: fallback, dir: undefined as 'up' | 'down' | undefined };
@@ -151,8 +152,18 @@ function resolveLiveMarket(
   return {
     market: {
       ...fallback,
-      back: { ...fallback.back, odds: tick.backOdds },
-      lay: { ...fallback.lay, odds: tick.layOdds },
+      back: {
+        ...fallback.back,
+        odds: tick.backOdds,
+        stake: tick.backStake ?? fallback.back.stake,
+        suspended: tick.suspended ?? fallback.back.suspended,
+      },
+      lay: {
+        ...fallback.lay,
+        odds: tick.layOdds,
+        stake: tick.layStake ?? fallback.lay.stake,
+        suspended: tick.suspended ?? fallback.lay.suspended,
+      },
     },
     dir: isFresh ? tick.direction : undefined,
   };
@@ -164,7 +175,7 @@ export function MatchItem({ match }: { match: Match }) {
   const { isLoggedIn } = useAuth();
   const [inlineSelId, setInlineSelId] = useState<string>('');
 
-  const title = `${match.teamA} v ${match.teamB}`;
+  const title = match.teamB ? `${match.teamA} v ${match.teamB}` : match.teamA;
   const detailHref = `${toExchangeSportPath(match.sportId)}/${match.id}`;
 
   const r1 = resolveLiveMarket(match.id, 0, match.markets[0], getLiveMarketTick);
@@ -184,6 +195,7 @@ export function MatchItem({ match }: { match: Match }) {
     : undefined;
 
   const isCricket = match.sportId === 'cricket';
+  const widgetUrls = getMatchWidgetUrls(match.id);
 
   return (
     <div className="border-b border-[#dee2e6] bg-white">
@@ -207,9 +219,30 @@ export function MatchItem({ match }: { match: Match }) {
             {match.isLive && (
               <span className="h-2.5 w-2.5 rounded-full bg-[#167122]" title="In-Play" />
             )}
-            {match.isLive && (
+            {widgetUrls ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openLiveTvPopup(widgetUrls.liveTvUrl)}
+                  title="Watch Live TV"
+                  aria-label={`Watch Live TV for ${title}`}
+                  className="rounded p-0.5 text-[#1a3da6] hover:bg-[#1a3da6]/10"
+                >
+                  <MonitorPlay className="h-3.5 w-3.5" />
+                </button>
+                <a
+                  href={widgetUrls.scorecardUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open Live Scorecard"
+                  className="rounded-[2px] bg-[#167122] px-1 py-0.5 text-[9px] font-black text-white hover:brightness-95"
+                >
+                  SC
+                </a>
+              </>
+            ) : match.isLive ? (
               <MonitorPlay className="h-3.5 w-3.5 text-[#1a3da6]" />
-            )}
+            ) : null}
             <span className="rounded-[2px] bg-[#0f2462] px-1 py-0.5 text-[9px] font-black text-white">
               MO
             </span>
@@ -341,7 +374,30 @@ export function MatchItem({ match }: { match: Match }) {
             {match.isLive && (
               <span className="h-2 w-2 rounded-full bg-[#167122]" />
             )}
-            {match.isLive && <MonitorPlay className="h-3.5 w-3.5 text-[#1a3da6]" />}
+            {widgetUrls ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openLiveTvPopup(widgetUrls.liveTvUrl)}
+                  title="Watch Live TV"
+                  aria-label={`Watch Live TV for ${title}`}
+                  className="p-0.5 text-[#1a3da6]"
+                >
+                  <MonitorPlay className="h-3.5 w-3.5" />
+                </button>
+                <a
+                  href={widgetUrls.scorecardUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Live Scorecard"
+                  className="rounded-[2px] bg-[#167122] px-1 py-0.5 text-[8px] font-black text-white"
+                >
+                  SC
+                </a>
+              </>
+            ) : match.isLive ? (
+              <MonitorPlay className="h-3.5 w-3.5 text-[#1a3da6]" />
+            ) : null}
             <span className="rounded-[2px] bg-[#0f2462] px-1 py-0.5 text-[8px] font-black text-white">
               MO
             </span>

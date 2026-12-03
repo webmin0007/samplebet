@@ -2,6 +2,7 @@
 
 import { useBetSlip } from '@/context/BetSlipContext';
 import { useToast } from '@/context/ToastContext';
+import { computeBetRiskAndProfit } from '@/lib/providers/sports/odds-math';
 import { ShoppingCart, Trash2, X } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -17,11 +18,29 @@ export function BetSlip() {
   } = useBetSlip();
   const { showToast } = useToast();
 
-  const totalStake = selections.reduce((sum, s) => sum + s.stake, 0);
-  const totalProfit = selections.reduce(
-    (sum, s) => sum + (s.stake > 0 ? s.stake * (s.odds - 1) : 0),
-    0
-  );
+  const totalStake = selections.reduce((sum, s) => {
+    const risk = computeBetRiskAndProfit({
+      format: s.format,
+      type: s.type,
+      odds: s.odds,
+      stake: s.stake || 0,
+      line: s.line,
+      rate: s.rate,
+    });
+    return sum + risk.liability;
+  }, 0);
+  const totalProfit = selections.reduce((sum, s) => {
+    if (s.stake <= 0) return sum;
+    const risk = computeBetRiskAndProfit({
+      format: s.format,
+      type: s.type,
+      odds: s.odds,
+      stake: s.stake,
+      line: s.line,
+      rate: s.rate,
+    });
+    return sum + risk.potentialProfit;
+  }, 0);
 
   const handlePlaceBets = async () => {
     const result = await placeBets();
@@ -131,7 +150,15 @@ export function BetSlip() {
 
               {sel.stake > 0 && (
                 <p className="mt-1.5 text-[11px] font-semibold text-[#117A53]">
-                  Profit: ₹{(sel.stake * (sel.odds - 1)).toFixed(2)}
+                  Profit: ₹
+                  {computeBetRiskAndProfit({
+                    format: sel.format,
+                    type: sel.type,
+                    odds: sel.odds,
+                    stake: sel.stake,
+                    line: sel.line,
+                    rate: sel.rate,
+                  }).potentialProfit.toFixed(2)}
                 </p>
               )}
             </div>
@@ -143,7 +170,7 @@ export function BetSlip() {
       {selections.length > 0 && (
         <div className="border-t border-gray-200 bg-gray-50 p-3 space-y-2">
           <div className="flex justify-between text-xs">
-            <span className="text-gray-500">Total Stake</span>
+            <span className="text-gray-500">Total Liability</span>
             <span className="font-bold text-gray-900">₹{totalStake.toFixed(2)}</span>
           </div>
           <div className="flex justify-between text-xs">

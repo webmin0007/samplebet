@@ -7,6 +7,7 @@ import { BetSelection } from '@/types';
 import { useBetSlip } from '@/context/BetSlipContext';
 import { useWallet } from '@/context/WalletContext';
 import { useToast } from '@/context/ToastContext';
+import { computeBetRiskAndProfit } from '@/lib/providers/sports/odds-math';
 
 interface InlineBetslipProps {
   selection: BetSelection;
@@ -18,14 +19,19 @@ interface InlineBetslipProps {
 export function InlineBetslip({
   selection,
   onClose,
-  maxBet = 25000,
+  maxBet = 500000,
   minBet = 100,
 }: InlineBetslipProps) {
   const { updateStake, updateOdds, placeBets } = useBetSlip();
   const { stakePresets, updateStakePresets } = useWallet();
   const { showToast } = useToast();
 
-  const [odds, setOdds] = useState<number>(selection.odds);
+  const roundOdds = (v: number) =>
+    selection.format && selection.format !== 'decimal'
+      ? Math.round(v * 100) / 100
+      : Math.max(1.01, Math.round(v * 100) / 100);
+
+  const [odds, setOdds] = useState<number>(() => roundOdds(selection.odds));
   const [stake, setStake] = useState<number>(selection.stake || 0);
   const [editModalOpen, setEditModalOpen] = useState<boolean>(false);
   const [draftPresets, setDraftPresets] = useState(
@@ -33,9 +39,9 @@ export function InlineBetslip({
   );
 
   useEffect(() => {
-    setOdds(selection.odds);
+    setOdds(roundOdds(selection.odds));
     setStake(selection.stake || 0);
-  }, [selection.id, selection.odds, selection.stake]);
+  }, [selection.id, selection.odds, selection.stake, selection.format]);
 
   useEffect(() => {
     setDraftPresets(stakePresets.map((p) => ({ label: p.label, value: String(p.value) })));
@@ -115,9 +121,27 @@ export function InlineBetslip({
   };
 
   const isBack = selection.type === 'back';
-  const potentialProfit = isBack
-    ? ((stake || 0) * (odds - 1)).toFixed(2)
-    : (stake || 0).toFixed(2);
+  const format = selection.format || 'decimal';
+  const isLockedPrice = format === 'line' || format === 'range';
+
+  const risk = computeBetRiskAndProfit({
+    format,
+    type: selection.type,
+    odds,
+    stake: stake || 0,
+    line: selection.line,
+    rate: selection.rate,
+  });
+
+  const potentialProfit = risk.potentialProfit.toFixed(2);
+  const priceLabel =
+    format === 'rate'
+      ? `Rate (${(1 + (selection.rate ?? odds) / 100).toFixed(2)})`
+      : format === 'line'
+        ? `Line (${isBack ? 'YES' : 'NO'} @ ${selection.rate ?? 100}%)`
+        : format === 'range'
+          ? `Range (${selection.line}–${(selection.line ?? 0) + (selection.rangeWidth ?? 1) - 1} @ ${selection.rate ?? 100}%)`
+          : 'Odds';
 
   return (
     <>
@@ -145,27 +169,45 @@ export function InlineBetslip({
         {/* Odds Stepper & Stake Input */}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="mb-1 block text-[11px] font-bold text-[#212529]">Odds</label>
+            <label
+              htmlFor={`betslip-odds-${selection.id}`}
+              className="mb-1 block text-[11px] font-bold text-[#212529]"
+            >
+              {priceLabel}
+            </label>
             <div className="flex h-8 items-center overflow-hidden rounded border border-[#8f8f8f] bg-white">
               <button
                 type="button"
-                onClick={() => handleAdjustOdds(-0.01)}
-                className="flex h-full w-8 items-center justify-center bg-[#cccccc] text-black hover:bg-[#bbbbbb]"
+                disabled={isLockedPrice}
+                onClick={() => handleAdjustOdds(format === 'rate' ? -1 : -0.01)}
+                className="flex h-full w-7 shrink-0 items-center justify-center bg-[#cccccc] text-black hover:bg-[#bbbbbb] disabled:opacity-40"
                 aria-label="Decrease odds"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
               <input
+                id={`betslip-odds-${selection.id}`}
+                name="odds"
                 type="number"
                 step="any"
-                value={odds}
-                onChange={(e) => handleOddsChange(e.target.value)}
-                className="h-full flex-1 bg-white text-center text-xs font-black text-black focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                readOnly={isLockedPrice}
+                value={
+                  format === 'rate'
+                    ? (selection.rate ?? odds)
+                    : isLockedPrice
+                      ? (selection.line ?? odds)
+                      : odds
+                }
+                onChange={(e) => {
+                  if (!isLockedPrice) handleOddsChange(e.target.value);
+                }}
+                className="h-full min-w-0 w-full flex-1 bg-white px-1 text-center text-xs font-black text-black focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               />
               <button
                 type="button"
-                onClick={() => handleAdjustOdds(0.01)}
-                className="flex h-full w-8 items-center justify-center bg-[#1a3da6] text-white hover:bg-[#0f2462]"
+                disabled={isLockedPrice}
+                onClick={() => handleAdjustOdds(format === 'rate' ? 1 : 0.01)}
+                className="flex h-full w-7 shrink-0 items-center justify-center bg-[#1a3da6] text-white hover:bg-[#0f2462] disabled:opacity-40"
                 aria-label="Increase odds"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -175,12 +217,14 @@ export function InlineBetslip({
 
           <div>
             <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-[#212529]">
-              <span>Stake</span>
+              <label htmlFor={`betslip-stake-${selection.id}`}>Stake</label>
               <span className="text-[10px] font-semibold text-[#343a40]">
                 Max: {maxBet.toLocaleString('en-IN')}
               </span>
             </div>
             <input
+              id={`betslip-stake-${selection.id}`}
+              name="stake"
               type="number"
               value={stake === 0 ? '' : stake}
               placeholder="0"
@@ -258,7 +302,9 @@ export function InlineBetslip({
             className="flex h-9 flex-col items-center justify-center rounded border border-[#15803d] bg-[#16a34a] text-white hover:bg-green-700"
           >
             <span className="text-[11px] font-black uppercase leading-none">Place Bet</span>
-            <span className="text-[9px] font-semibold leading-none">₹{potentialProfit}</span>
+            <span className="text-[9px] font-semibold leading-none">
+              +₹{potentialProfit} (Risk ₹{risk.liability.toFixed(0)})
+            </span>
           </button>
         </div>
       </div>

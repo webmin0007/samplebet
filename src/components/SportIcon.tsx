@@ -138,6 +138,58 @@ export function SportIcon({
     );
   }
 
+  if (key === 'cockfight' || key === 'cock-fight') {
+    return (
+      <svg viewBox="0 0 24 24" className={clsx(className, 'shrink-0')} fill={light ? '#ffffff' : '#DC2626'}>
+        <path d="M16 4c-1.5 0-2.5 1-3 2l-2-1c-.5 1.2-.2 2.5.5 3.3L9 11c-2.5.5-4 2.5-4 5h4l2 4h2l-.5-4H16c2 0 3.5-1.5 3.5-3.5 0-1.5-.8-2.8-2-3.5.5-.8 1-1.8.5-3-.3-1.2-1-2-2-2z" />
+      </svg>
+    );
+  }
+
+  if (key === 'fantasy' || key === 'fantasy11') {
+    return (
+      <svg viewBox="0 0 24 24" className={clsx(className, 'shrink-0')} fill={light ? '#fab418' : '#7C3AED'}>
+        <path d="M12 2l2.9 6.1 6.7.9-4.9 4.7 1.2 6.7L12 17.2l-5.9 3.2 1.2-6.7L2.4 9l6.7-.9L12 2z" />
+      </svg>
+    );
+  }
+
+  if (key === 'ice-hockey') {
+    return (
+      <svg viewBox="0 0 24 24" className={clsx(className, 'shrink-0')} fill="none">
+        <path d="M4 18l8-11 4 11" stroke={light ? '#ffffff' : '#0EA5E9'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        <rect x="14" y="16" width="6" height="3" rx="1.5" fill={light ? '#fab418' : '#0f2462'} />
+      </svg>
+    );
+  }
+
+  if (key === 'mma') {
+    return (
+      <svg viewBox="0 0 24 24" className={clsx(className, 'shrink-0')} fill={light ? '#ffffff' : '#B91C1C'}>
+        <path d="M7 8a5 5 0 0110 0v5a4 4 0 01-4 4h-2a4 4 0 01-4-4V8zm2 10h6v3H9v-3z" />
+      </svg>
+    );
+  }
+
+  if (key === 'darts') {
+    return (
+      <svg viewBox="0 0 24 24" className={clsx(className, 'shrink-0')} fill="none">
+        <circle cx="12" cy="12" r="9" stroke={light ? '#ffffff' : '#EF4444'} strokeWidth="2" />
+        <circle cx="12" cy="12" r="5" stroke={light ? '#fab418' : '#16A34A'} strokeWidth="2" />
+        <circle cx="12" cy="12" r="2" fill={light ? '#ffffff' : '#EF4444'} />
+      </svg>
+    );
+  }
+
+  if (key === 'futsal' || key === 'kabaddi' || key === 'volleyball') {
+    return (
+      <svg viewBox="0 0 24 24" className={clsx(className, 'shrink-0')} fill="none">
+        <circle cx="12" cy="12" r="9" fill={light ? '#ffffff' : '#0f2462'} />
+        <path d="M6 9c3.5 1 8.5 1 12 0M6 15c3.5-1 8.5-1 12 0M12 3v18" stroke={light ? '#0f2462' : '#fab418'} strokeWidth="1.6" />
+      </svg>
+    );
+  }
+
   return (
     <Image
       src="/assets/extractpics-files/ball-icon-black-D0x1QcFu-extractpics.svg"

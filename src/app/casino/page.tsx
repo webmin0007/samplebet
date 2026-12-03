@@ -61,7 +61,7 @@ function CasinoLobbyContent() {
   return (
     <div className="bg-white">
       {/* Top Category Filter Bar */}
-      <div className="custom-scrollbar flex items-center gap-1 overflow-x-auto bg-[#0f2462] px-2 py-1.5">
+      <div className="scrollbar-hide flex items-center gap-1 overflow-x-auto bg-[#0f2462] px-2 py-1.5">
         {casinoCategories.map((cat) => {
           const active = selectedCat === cat;
           return (
@@ -84,7 +84,7 @@ function CasinoLobbyContent() {
 
       {/* Secondary Provider Filter Strip + Search Games */}
       <div className="flex flex-col gap-2 border-b border-[#dee2e6] bg-[#f2f2f2] p-2 min-[921px]:flex-row min-[921px]:items-center min-[921px]:justify-between">
-        <div className="custom-scrollbar flex flex-1 items-center gap-1 overflow-x-auto pb-1 min-[921px]:pb-0">
+        <div className="scrollbar-hide flex flex-1 items-center gap-1 overflow-x-auto pb-1 min-[921px]:pb-0">
           {casinoProviders.map((prov) => {
             const active = selectedProvider.toUpperCase() === prov;
             return (
@@ -107,7 +107,10 @@ function CasinoLobbyContent() {
 
         <div className="relative w-full shrink-0 min-[921px]:w-56">
           <input
+            id="casino-search-input"
+            name="casinoSearch"
             type="text"
+            aria-label="Search casino games"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search Games..."
@@ -133,14 +136,15 @@ function CasinoLobbyContent() {
               }
               className="group overflow-hidden border border-[#dee2e6] bg-[#0f2462] text-left shadow-xs"
             >
-              <div className="relative h-[86px] w-full overflow-hidden sm:h-[120px]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#091844]">
                 {game.image ? (
                   <Image
                     src={game.image}
                     alt={game.name}
                     fill
+                    loading="eager"
                     unoptimized={game.image.endsWith('.gif')}
-                    className="object-cover transition duration-300 group-hover:scale-105"
+                    className="object-contain p-0.5 transition duration-300 group-hover:scale-105"
                     sizes="(max-width: 920px) 33vw, 16vw"
                   />
                 ) : (
@@ -149,7 +153,7 @@ function CasinoLobbyContent() {
                   </div>
                 )}
                 {game.badge && (
-                  <span className="absolute left-1 top-1 bg-[#fab418] px-1 py-0.5 text-[9px] font-black uppercase text-black">
+                  <span className="absolute right-1 top-1 rounded bg-[#fab418] px-1.5 py-0.5 text-[9px] font-black uppercase text-black shadow">
                     {game.badge}
                   </span>
                 )}

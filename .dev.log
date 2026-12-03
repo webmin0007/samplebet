@@ -1,0 +1,40 @@
+
+> lotus777@0.1.0 dev
+> node scripts/dev.mjs
+
+  ▲ Next.js 14.2.30
+  - Local:        http://localhost:3000
+  - Network:      http://0.0.0.0:3000
+  - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 4.1s
+ ○ Compiling /api/odds/stream ...
+ ✓ Compiled / in 1258ms (86 modules)
+ ✓ Compiled in 2.6s (387 modules)
+ GET / 200 in 4604ms
+ ⚠ Cross origin request detected from 192.168.56.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+ ○ Compiling /api/bets ...
+ ✓ Compiled /api/transactions in 2.3s (471 modules)
+ ✓ Compiled (479 modules)
+ GET /api/sports/list 200 in 4371ms
+ GET /api/sports/list 200 in 49ms
+ GET /api/bets 200 in 5208ms
+ GET /api/sports/matches 200 in 5659ms
+ GET /api/transactions 200 in 4880ms
+ GET /api/sports/matches 200 in 884ms
+ GET /api/sports/matches 200 in 49ms
+ GET /api/sports/list 200 in 42ms
+ ○ Compiling /_not-found ...
+ ✓ Compiled /_not-found in 1553ms (866 modules)
+ GET /api/sports/matches 404 in 2434ms
+ GET /api/sports/list 404 in 2434ms
+ GET /api/odds/stream 200 in 71783ms
+ GET /api/sports/list 200 in 1088ms
+ GET /api/sports/matches 200 in 2764ms
+ GET /api/sports/list 200 in 771ms
+ GET /api/sports/matches 200 in 2113ms
+ GET /api/sports/list 200 in 801ms
+ GET /api/sports/matches 200 in 1996ms
+[?25h

@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
 import { withAuth } from '@/lib/auth/api-wrapper';
+import { getServerEnv } from '@/lib/env';
+import { getSportsProvider } from '@/lib/providers/sports';
+import {
+  computeBetRiskAndProfit,
+  isMarketTradeable,
+} from '@/lib/providers/sports/odds-math';
 import type { BetSelection, PlacedBet } from '@/types';
 
 interface PlaceBetRequest {
@@ -56,15 +62,106 @@ export const POST = withAuth(async ({ req, ctx }) => {
 
   const placedBets: PlacedBet[] = [];
   let latestBalance: number | undefined;
+  const { sportsFeedProvider } = getServerEnv();
+  const sportsProvider = sportsFeedProvider === 'api' ? getSportsProvider() : null;
 
   for (let i = 0; i < selections.length; i++) {
     const sel = selections[i];
-    const liability =
-      sel.type === 'back'
-        ? sel.stake
-        : Number((sel.stake * Math.max(0.01, sel.odds - 1)).toFixed(2));
-    const potentialProfit =
-      sel.type === 'back' ? Number((sel.stake * (sel.odds - 1)).toFixed(2)) : sel.stake;
+    let effectiveFormat = sel.format || 'decimal';
+    let effectiveRate = sel.rate;
+    let effectiveLine = sel.line;
+    let effectiveRangeWidth = sel.rangeWidth;
+    let selectionName = sel.selectionName || sel.marketLabel;
+    let storedMarketLabel = sel.marketLabel;
+
+    // Validate live tradeability against Fancy Odds feed when a live marketId is supplied
+    if (sportsProvider && sel.marketId && sel.marketId.startsWith('mk_')) {
+      const liveMatch = await sportsProvider.getMatch(sel.matchId);
+      const liveMarket = liveMatch?.exchangeMarkets?.find((m) => m.id === sel.marketId);
+      if (!liveMarket) {
+        return NextResponse.json(
+          { success: false, message: `Market unavailable for ${sel.marketLabel}` },
+          { status: 409 }
+        );
+      }
+
+      const runner =
+        (sel.runnerId && liveMarket.runners.find((r) => r.id === sel.runnerId)) ||
+        liveMarket.runners.find(
+          (r) => r.name.trim().toLowerCase() === selectionName.trim().toLowerCase()
+        );
+
+      if (!isMarketTradeable(liveMarket, runner)) {
+        const statusReason = liveMarket.stale ? 'SUSPENDED (STALE)' : liveMarket.status;
+        return NextResponse.json(
+          { success: false, message: `${liveMarket.name} is ${statusReason}` },
+          { status: 409 }
+        );
+      }
+
+      effectiveFormat = liveMarket.format;
+      if (runner) {
+        selectionName = runner.name;
+        const sideCells = sel.type === 'back' ? runner.back : runner.lay;
+        const matchedCell =
+          (effectiveFormat === 'line' || effectiveFormat === 'range') && effectiveLine !== undefined
+            ? sideCells.find((c) => c.price === effectiveLine) || sideCells[0]
+            : sideCells[0];
+
+        if (!matchedCell) {
+          return NextResponse.json(
+            { success: false, message: `No ${sel.type} price available for ${runner.name}` },
+            { status: 409 }
+          );
+        }
+
+        if (effectiveFormat === 'line') {
+          if (effectiveLine !== undefined && Math.abs(matchedCell.price - effectiveLine) > 0.01) {
+            return NextResponse.json(
+              {
+                success: false,
+                message: `Line moved for ${liveMarket.name} (now ${matchedCell.price})`,
+              },
+              { status: 409 }
+            );
+          }
+          effectiveLine = matchedCell.price;
+          effectiveRate = matchedCell.size > 0 ? matchedCell.size : effectiveRate ?? 100;
+        } else if (effectiveFormat === 'range') {
+          effectiveLine = matchedCell.price;
+          effectiveRate = matchedCell.size > 0 ? matchedCell.size : effectiveRate ?? 100;
+          effectiveRangeWidth = matchedCell.width ?? effectiveRangeWidth ?? 1;
+        } else if (effectiveFormat === 'rate') {
+          effectiveRate = matchedCell.price;
+        }
+      }
+    }
+
+    const risk = computeBetRiskAndProfit({
+      format: effectiveFormat,
+      type: sel.type,
+      odds: sel.odds,
+      stake: sel.stake,
+      line: effectiveLine,
+      rate: effectiveRate,
+    });
+
+    if (effectiveFormat === 'line' && !/\[line\]/i.test(storedMarketLabel)) {
+      storedMarketLabel = `${storedMarketLabel} [line]`;
+    } else if (
+      effectiveFormat === 'range' &&
+      effectiveRangeWidth &&
+      !/\[range:/i.test(storedMarketLabel)
+    ) {
+      storedMarketLabel = `${storedMarketLabel} [range:${effectiveRangeWidth}]`;
+    }
+
+    const liability = risk.liability;
+    const potentialProfit = risk.potentialProfit;
+    const storedOdds =
+      effectiveFormat === 'line' || effectiveFormat === 'range'
+        ? effectiveLine ?? sel.odds
+        : risk.displayOdds;
 
     const refId = `bet_${ctx.user.id}_${Date.now()}_${i}`;
 
@@ -72,7 +169,7 @@ export const POST = withAuth(async ({ req, ctx }) => {
       p_user_id: ctx.user.id,
       p_amount: liability,
       p_reference_id: refId,
-      p_description: `${sel.type.toUpperCase()} ${sel.marketLabel} @ ${sel.odds}`,
+      p_description: `${sel.type.toUpperCase()} ${selectionName} @ ${storedOdds}`,
       p_add_exposure: true,
       p_sport: 'exchange',
     });
@@ -95,11 +192,11 @@ export const POST = withAuth(async ({ req, ctx }) => {
         user_id: ctx.user.id,
         match_id: sel.matchId,
         match_title: sel.matchTitle,
-        market_id: 'match_odds',
-        market_label: sel.marketLabel,
-        selection_name: sel.marketLabel,
+        market_id: sel.marketId || 'match_odds',
+        market_label: storedMarketLabel,
+        selection_name: selectionName,
         bet_type: sel.type,
-        odds: sel.odds,
+        odds: storedOdds,
         stake: sel.stake,
         potential_profit: potentialProfit,
         liability,

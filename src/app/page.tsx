@@ -42,6 +42,7 @@ export default function HomePage() {
               src={item.img}
               alt={item.name}
               fill
+              loading="eager"
               unoptimized
               className="web-view object-cover transition duration-300 group-hover:scale-105"
               sizes="12.5vw"
@@ -50,6 +51,7 @@ export default function HomePage() {
               src={item.mobImg}
               alt={item.name}
               fill
+              loading="eager"
               unoptimized
               className="mob-view object-cover"
               sizes="25vw"
@@ -73,12 +75,13 @@ export default function HomePage() {
               onClick={() => handleOpenGame(game)}
               className="group overflow-hidden border border-[#dee2e6] bg-[#0f2462] text-left shadow-xs"
             >
-              <div className="relative h-[70px] w-full overflow-hidden min-[921px]:h-[160px]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#091844]">
                 <Image
                   src={game.img}
                   alt={game.name}
                   fill
-                  className="object-cover transition duration-300 group-hover:scale-105"
+                  loading="eager"
+                  className="object-contain p-0.5 transition duration-300 group-hover:scale-105"
                   sizes="(max-width: 920px) 25vw, 25vw"
                 />
               </div>
@@ -107,12 +110,13 @@ export default function HomePage() {
               onClick={() => handleOpenGame(game)}
               className="group overflow-hidden border border-[#dee2e6] bg-[#0f2462] text-left shadow-xs"
             >
-              <div className="relative h-[76px] w-full overflow-hidden min-[921px]:h-[135px]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#091844]">
                 <Image
                   src={game.img}
                   alt={game.name}
                   fill
-                  className="object-cover transition duration-300 group-hover:scale-105"
+                  loading="eager"
+                  className="object-contain p-0.5 transition duration-300 group-hover:scale-105"
                   sizes="(max-width: 920px) 25vw, 14vw"
                 />
               </div>
@@ -141,12 +145,13 @@ export default function HomePage() {
               onClick={() => handleOpenGame(game)}
               className="group overflow-hidden border border-[#dee2e6] bg-[#0f2462] text-left shadow-xs"
             >
-              <div className="relative h-[76px] w-full overflow-hidden min-[921px]:h-[135px]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#091844]">
                 <Image
                   src={game.img}
                   alt={game.name}
                   fill
-                  className="object-cover transition duration-300 group-hover:scale-105"
+                  loading="eager"
+                  className="object-contain p-0.5 transition duration-300 group-hover:scale-105"
                   sizes="(max-width: 920px) 25vw, 14vw"
                 />
               </div>
@@ -172,14 +177,15 @@ export default function HomePage() {
             <Link
               key={provider.name}
               href={`/casino?provider=${encodeURIComponent(provider.name)}`}
-              className="group relative block h-[88px] overflow-hidden border border-[#dee2e6] bg-[#0f2462] sm:h-[130px] min-[921px]:h-[190px]"
+              className="group relative block aspect-[16/9] overflow-hidden border border-[#dee2e6] bg-[#091844]"
             >
               <Image
                 src={provider.img}
                 alt={provider.name}
                 fill
+                loading="eager"
                 unoptimized={provider.isGif}
-                className="object-cover object-center transition duration-300 group-hover:scale-105"
+                className="object-contain p-0.5 transition duration-300 group-hover:scale-105"
                 sizes="(max-width: 920px) 33vw, 25vw"
               />
             </Link>

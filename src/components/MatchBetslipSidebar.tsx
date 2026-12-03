@@ -2,20 +2,24 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronUp, Pencil } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, Pencil, Tv } from 'lucide-react';
 import clsx from 'clsx';
 import { useBetSlip } from '@/context/BetSlipContext';
 import { useWallet } from '@/context/WalletContext';
 import { useToast } from '@/context/ToastContext';
 import { InlineBetslip } from '@/components/InlineBetslip';
+import { getMatchWidgetUrls, openLiveTvPopup } from '@/lib/widgets/scoreWidget';
 
 export function MatchBetslipSidebar({
+  matchId,
   activeSelectionId,
   onClearSelection,
 }: {
+  matchId?: string;
   activeSelectionId?: string | null;
   onClearSelection?: () => void;
 }) {
+  const widgetUrls = matchId ? getMatchWidgetUrls(matchId) : null;
   const {
     selections,
     removeSelection,
@@ -58,10 +62,37 @@ export function MatchBetslipSidebar({
           {streamOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </button>
         {streamOpen && (
-          <div className="bg-[#f2f2f2] px-3 py-4 text-center text-xs text-[#343a40]">
-            {balance <= 0
-              ? 'Please add balance to your account to watch live stream'
-              : 'Live Stream Player Ready (Demo Mode)'}
+          <div className="bg-[#f2f2f2] px-3 py-3 text-center text-xs text-[#343a40]">
+            {widgetUrls ? (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openLiveTvPopup(widgetUrls.liveTvUrl)}
+                    className="flex h-8 items-center justify-center gap-1 rounded bg-[#ef4444] px-2 text-[11px] font-black uppercase text-white hover:bg-red-600"
+                  >
+                    <Tv className="h-3.5 w-3.5" />
+                    <span>Live TV</span>
+                  </button>
+                  <a
+                    href={widgetUrls.scorecardUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-8 items-center justify-center gap-1 rounded bg-[#0f2462] px-2 text-[11px] font-black uppercase text-white hover:bg-[#1a3da6]"
+                  >
+                    <span>Scorecard</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                </div>
+                <p className="text-[10px] text-[#6c757d]">
+                  Opens in a pop-up / new tab
+                </p>
+              </div>
+            ) : balance <= 0 ? (
+              'Please add balance to your account to watch live stream'
+            ) : (
+              'Live Stream Player Ready (Demo Mode)'
+            )}
           </div>
         )}
       </div>
@@ -102,9 +133,11 @@ export function MatchBetslipSidebar({
 
       {/* 1 Click Betting Enabled Bar */}
       <div className="overflow-hidden border border-[#dee2e6] bg-[#fab418]">
-        <label className="flex cursor-pointer items-center justify-between px-3 py-2">
+        <label htmlFor="one-click-bet-toggle" className="flex cursor-pointer items-center justify-between px-3 py-2">
           <span className="flex items-center gap-2 text-xs font-bold text-black">
             <input
+              id="one-click-bet-toggle"
+              name="oneClickBetting"
               type="checkbox"
               checked={oneClickEnabled}
               onChange={(e) => setOneClickEnabled(e.target.checked)}
@@ -210,6 +243,9 @@ export function MatchBetslipSidebar({
               {stakePresets.map((s, idx) => (
                 <input
                   key={idx}
+                  id={`sidebar-stake-preset-${idx}`}
+                  name={`stakePreset${idx}`}
+                  aria-label={`Quick stake preset ${idx + 1}`}
                   type="number"
                   value={s.value}
                   onChange={(e) => {
