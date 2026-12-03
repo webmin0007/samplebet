@@ -1,1 +1,1 @@
-Hey ,this repo is sample repo of bet platform.
+Hello ,this repo is sample repo of bet platform.
