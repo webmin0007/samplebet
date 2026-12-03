@@ -8,6 +8,7 @@ import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { envConfig } from '@/lib/env';
+import { dashboardFor, isSafeRedirectForRole } from '@/lib/auth/routing';
 
 function LoginForm() {
   const router = useRouter();
@@ -29,7 +30,9 @@ function LoginForm() {
     setSubmitting(false);
     if (res.success) {
       showToast(res.message || 'Logged in successfully!', 'success');
-      router.push(redirectUrl);
+      const roleDashboard = dashboardFor(res.role || 'user');
+      const safeRedirect = isSafeRedirectForRole(redirectUrl, res.role || 'user') ? redirectUrl : null;
+      router.push(safeRedirect || roleDashboard);
     } else {
       showToast(res.message || 'Invalid credentials', 'error');
       if (res.needsVerification) {

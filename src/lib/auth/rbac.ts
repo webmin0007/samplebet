@@ -1,8 +1,20 @@
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { getSupabaseAdminClient } from '@/lib/supabase/server';
 
-export type UserRole = 'user' | 'agent' | 'admin';
+export type UserRole = 'user' | 'agent' | 'master' | 'admin' | 'super_admin';
 export type UserStatus = 'active' | 'suspended' | 'blocked';
+
+const ROLE_LEVEL: Record<UserRole, number> = {
+  super_admin: 5,
+  admin: 4,
+  master: 3,
+  agent: 2,
+  user: 1,
+};
+
+export function roleLevel(r: string): number {
+  return (ROLE_LEVEL as Record<string, number>)[r] ?? 0;
+}
 
 export interface AuthenticatedProfile {
   id: string;
@@ -11,6 +23,9 @@ export interface AuthenticatedProfile {
   status: UserStatus;
   full_name: string | null;
   email: string | null;
+  parent_id?: string | null;
+  credit_balance?: number;
+  commission_pct?: number;
 }
 
 export interface AuthenticatedContext {
@@ -64,7 +79,7 @@ export async function resolveAuth(req: Request): Promise<AuthenticatedContext> {
 
   const { data: profile, error: profileErr } = await supabase
     .from('profiles')
-    .select('id, username, role, status, full_name, email')
+    .select('id, username, role, status, full_name, email, parent_id, credit_balance, commission_pct')
     .eq('id', userRes.user.id)
     .single();
 
@@ -94,16 +109,32 @@ export async function requireUser(req: Request): Promise<AuthenticatedContext> {
 
 export async function requireAgent(req: Request): Promise<AuthenticatedContext> {
   const ctx = await resolveAuth(req);
-  if (ctx.profile.role !== 'agent' && ctx.profile.role !== 'admin') {
-    throw new AuthError('FORBIDDEN', 'Agent or admin role required', 403);
+  if (roleLevel(ctx.profile.role) < ROLE_LEVEL.agent) {
+    throw new AuthError('FORBIDDEN', 'Agent or higher role required', 403);
+  }
+  return ctx;
+}
+
+export async function requireMaster(req: Request): Promise<AuthenticatedContext> {
+  const ctx = await resolveAuth(req);
+  if (roleLevel(ctx.profile.role) < ROLE_LEVEL.master) {
+    throw new AuthError('FORBIDDEN', 'Master or higher role required', 403);
   }
   return ctx;
 }
 
 export async function requireAdmin(req: Request): Promise<AuthenticatedContext> {
   const ctx = await resolveAuth(req);
-  if (ctx.profile.role !== 'admin') {
-    throw new AuthError('FORBIDDEN', 'Admin role required', 403);
+  if (roleLevel(ctx.profile.role) < ROLE_LEVEL.admin) {
+    throw new AuthError('FORBIDDEN', 'Admin or higher role required', 403);
+  }
+  return ctx;
+}
+
+export async function requireSuperAdmin(req: Request): Promise<AuthenticatedContext> {
+  const ctx = await resolveAuth(req);
+  if (ctx.profile.role !== 'super_admin') {
+    throw new AuthError('FORBIDDEN', 'Super admin role required', 403);
   }
   return ctx;
 }

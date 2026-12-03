@@ -27,6 +27,7 @@ interface AuthResult {
   success: boolean;
   message?: string;
   needsVerification?: boolean;
+  role?: string;
 }
 
 interface AuthContextType {
@@ -225,7 +226,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         status: profile?.status || 'active',
       });
       setIsLoggedIn(true);
-      return { success: true, message: `Welcome back, ${profile?.username || raw}!` };
+      return {
+        success: true,
+        message: `Welcome back, ${profile?.username || raw}!`,
+        role: profile?.role || 'user',
+      };
     }
 
     if (!demoFallbackAllowed()) {

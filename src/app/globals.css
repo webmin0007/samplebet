@@ -151,3 +151,54 @@ button,
 a {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* ─── CRM / Admin panel typography & chrome ───
+ * Panels (admin, master, agent) opt into Inter for a cleaner SaaS look while
+ * the user-facing betting UI keeps Roboto Condensed / Lato.
+ */
+.font-panel {
+  font-family: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.005em;
+}
+
+.font-panel h1,
+.font-panel h2,
+.font-panel h3,
+.font-panel h4 {
+  letter-spacing: -0.02em;
+}
+
+/* Soft shadows used across admin cards */
+.panel-card-shadow {
+  box-shadow:
+    0 1px 2px 0 rgb(15 23 42 / 0.04),
+    0 1px 3px 0 rgb(15 23 42 / 0.06);
+}
+
+.panel-card-shadow-lg {
+  box-shadow:
+    0 4px 6px -1px rgb(15 23 42 / 0.05),
+    0 10px 15px -3px rgb(15 23 42 / 0.08);
+}
+
+/* Soft glow pulse for active KPI accents */
+@keyframes panel-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.panel-pulse {
+  animation: panel-pulse 2s ease-in-out infinite;
+}
+
+/* Gradient sidebar brand mark */
+.panel-brand-gradient {
+  background: linear-gradient(135deg, #f59e0b 0%, #ef4444 60%, #ec4899 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

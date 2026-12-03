@@ -11,6 +11,7 @@ import { Toast } from '@/components/ui/Toast';
 import { useToast } from '@/context/ToastContext';
 
 const AUTH_PATHS = ['/login', '/register', '/signup', '/forgot-password'];
+const PANEL_PATHS = ['/admin', '/master', '/agent'];
 
 function LayoutShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() || '/';
@@ -18,6 +19,7 @@ function LayoutShell({ children }: { children: ReactNode }) {
   const [promoOpen, setPromoOpen] = useState(false);
 
   const isAuthPage = AUTH_PATHS.some((p) => pathname.startsWith(p));
+  const isPanelPage = PANEL_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   useEffect(() => {
     if (pathname !== '/' || typeof window === 'undefined') return;
@@ -38,6 +40,15 @@ function LayoutShell({ children }: { children: ReactNode }) {
         {children}
         <Toast />
       </div>
+    );
+  }
+
+  if (isPanelPage) {
+    return (
+      <>
+        {children}
+        <Toast />
+      </>
     );
   }
 

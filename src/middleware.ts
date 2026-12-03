@@ -23,6 +23,8 @@ const USER_PROTECTED = [
 ];
 
 const ADMIN_PROTECTED = ['/admin'];
+const MASTER_PROTECTED = ['/master'];
+const AGENT_PROTECTED = ['/agent'];
 
 const INACTIVITY_WINDOW_SECONDS = 60 * 60 * 24 * 15; // 15 days
 
@@ -31,8 +33,10 @@ export async function middleware(req: NextRequest) {
 
   const needsUser = USER_PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const needsAdmin = ADMIN_PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const needsMaster = MASTER_PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const needsAgent = AGENT_PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
-  if (!needsUser && !needsAdmin) {
+  if (!needsUser && !needsAdmin && !needsMaster && !needsAgent) {
     return NextResponse.next();
   }
 
@@ -74,7 +78,8 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Admin role is enforced inside the /admin layout and /api/admin/* routes
+  // Role enforcement happens inside the /admin, /master, /agent layouts and their API routes.
+  // Middleware only ensures the user is authenticated.
   return response;
 }
 
@@ -99,5 +104,7 @@ export const config = {
     '/aviator/:path*',
     '/responsible-gambling/:path*',
     '/admin/:path*',
+    '/master/:path*',
+    '/agent/:path*',
   ],
 };

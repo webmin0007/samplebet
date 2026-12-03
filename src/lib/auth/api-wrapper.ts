@@ -1,5 +1,14 @@
 import { NextResponse } from 'next/server';
-import { AuthError, requireAdmin, requireAgent, requireUser, type AuthenticatedContext, type UserRole } from './rbac';
+import {
+  AuthError,
+  requireAdmin,
+  requireSuperAdmin,
+  requireMaster,
+  requireAgent,
+  requireUser,
+  type AuthenticatedContext,
+  type UserRole,
+} from './rbac';
 
 type HandlerCtx<P> = {
   req: Request;
@@ -20,8 +29,12 @@ export function withAuth<P = Record<string, string>>(
   return async (req: Request, routeCtx?: { params: P }): Promise<Response> => {
     try {
       const auth =
-        options.role === 'admin'
+        options.role === 'super_admin'
+          ? await requireSuperAdmin(req)
+          : options.role === 'admin'
           ? await requireAdmin(req)
+          : options.role === 'master'
+          ? await requireMaster(req)
           : options.role === 'agent'
           ? await requireAgent(req)
           : await requireUser(req);

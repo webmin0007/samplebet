@@ -72,7 +72,7 @@ export interface Transaction {
 }
 
 // ─── User ───
-export type UserRole = 'user' | 'agent' | 'admin';
+export type UserRole = 'user' | 'agent' | 'master' | 'admin' | 'super_admin';
 export type UserStatus = 'active' | 'suspended' | 'blocked';
 
 export interface UserProfile {
