@@ -1,25 +1,37 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronUp, ExternalLink, Pencil, Tv } from 'lucide-react';
+import { ChevronDown, ChevronUp, Pencil, Tv, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useBetSlip } from '@/context/BetSlipContext';
 import { useWallet } from '@/context/WalletContext';
 import { useToast } from '@/context/ToastContext';
 import { InlineBetslip } from '@/components/InlineBetslip';
-import { getMatchWidgetUrls, openLiveTvPopup } from '@/lib/widgets/scoreWidget';
+import { getMatchWidgetUrls } from '@/lib/widgets/scoreWidget';
 
 export function MatchBetslipSidebar({
   matchId,
+  liveTvActive,
+  onToggleLiveTv,
   activeSelectionId,
   onClearSelection,
 }: {
   matchId?: string;
+  liveTvActive?: boolean;
+  onToggleLiveTv?: () => void;
   activeSelectionId?: string | null;
   onClearSelection?: () => void;
 }) {
   const widgetUrls = matchId ? getMatchWidgetUrls(matchId) : null;
+  const [localTvOpen, setLocalTvOpen] = useState(false);
+
+  useEffect(() => {
+    setLocalTvOpen(false);
+  }, [matchId]);
+
+  const isTvOpen = liveTvActive ?? localTvOpen;
+  const toggleTv = onToggleLiveTv ?? (() => setLocalTvOpen((p) => !p));
   const {
     selections,
     removeSelection,
@@ -33,7 +45,8 @@ export function MatchBetslipSidebar({
   const { showToast } = useToast();
 
   const [streamOpen, setStreamOpen] = useState(true);
-  const [creditOpen, setCreditOpen] = useState(true);
+  const [creditOpen, setCreditOpen] = useState(false);
+  const [placeBetOpen, setPlaceBetOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<'openbets' | 'editstakes'>('openbets');
 
   const currentSelection =
@@ -41,17 +54,8 @@ export function MatchBetslipSidebar({
   const openBets = placedBets.filter((b) => b.status === 'open');
 
   return (
-    <aside className="space-y-2">
-      {/* Animated Andar Bahar Quick Promo Pill */}
-      <Link
-        href="/casino?search=Andar%20Bahar"
-        className="flex h-9 w-full items-center justify-center gap-2 rounded bg-gradient-to-r from-[#0f2462] via-[#1a3da6] to-[#0f2462] px-3 text-xs font-black uppercase text-[#fab418] shadow-sm transition hover:brightness-110"
-      >
-        <span className="animate-bounce">👉</span>
-        <span>Andar Bahar</span>
-      </Link>
-
-      {/* LIVE STREAM Collapsible Box */}
+    <aside className="space-y-1.5">
+      {/* LIVE STREAM Collapsible Box (always flush at top of sidebar) */}
       <div className="overflow-hidden border border-[#dee2e6] bg-white">
         <button
           type="button"
@@ -62,90 +66,69 @@ export function MatchBetslipSidebar({
           {streamOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </button>
         {streamOpen && (
-          <div className="bg-[#f2f2f2] px-3 py-3 text-center text-xs text-[#343a40]">
+          <div className="bg-[#f2f2f2] text-center text-xs text-[#343a40]">
             {widgetUrls ? (
-              <div className="space-y-2">
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => openLiveTvPopup(widgetUrls.liveTvUrl)}
-                    className="flex h-8 items-center justify-center gap-1 rounded bg-[#ef4444] px-2 text-[11px] font-black uppercase text-white hover:bg-red-600"
-                  >
-                    <Tv className="h-3.5 w-3.5" />
-                    <span>Live TV</span>
-                  </button>
-                  <a
-                    href={widgetUrls.scorecardUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex h-8 items-center justify-center gap-1 rounded bg-[#0f2462] px-2 text-[11px] font-black uppercase text-white hover:bg-[#1a3da6]"
-                  >
-                    <span>Scorecard</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-                <p className="text-[10px] text-[#6c757d]">
-                  Opens in a pop-up / new tab
-                </p>
+              <div>
+                {isTvOpen ? (
+                  <div className="bg-black">
+                    <iframe
+                      src={widgetUrls.liveTvUrl}
+                      title="Live TV Stream"
+                      className="aspect-video w-full border-0"
+                      allow="autoplay; fullscreen"
+                      allowFullScreen
+                    />
+                    <div className="flex items-center justify-end bg-[#0f2462] px-2.5 py-1.5 text-[10px]">
+                      <button
+                        type="button"
+                        onClick={toggleTv}
+                        className="inline-flex items-center gap-1 rounded bg-white/15 px-2 py-0.5 font-bold text-white hover:bg-white/25"
+                      >
+                        <X className="h-3 w-3" />
+                        <span>Hide TV</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2 p-3">
+                    <button
+                      type="button"
+                      onClick={toggleTv}
+                      className="flex h-8 w-full items-center justify-center gap-1.5 rounded bg-[#ef4444] px-3 text-[11px] font-black uppercase text-white hover:bg-red-600"
+                    >
+                      <Tv className="h-3.5 w-3.5" />
+                      <span>Play Live TV</span>
+                    </button>
+                    <p className="text-[10px] text-[#6c757d]">
+                      Click Play Live TV to load inline stream
+                    </p>
+                  </div>
+                )}
               </div>
             ) : balance <= 0 ? (
-              'Please add balance to your account to watch live stream'
+              <div className="px-3 py-4">Please add balance to your account to watch live stream</div>
             ) : (
-              'Live Stream Player Ready (Demo Mode)'
+              <div className="px-3 py-4">Live Stream Player Ready (Demo Mode)</div>
             )}
           </div>
         )}
       </div>
 
-      {/* AVAILABLE CREDIT Box */}
-      <div className="overflow-hidden border border-[#dee2e6] bg-white">
-        <button
-          type="button"
-          onClick={() => setCreditOpen((p) => !p)}
-          className="flex w-full items-center justify-between bg-[#0f2462] px-3 py-2 text-[11px] font-bold uppercase text-white"
-        >
-          <span>AVAILABLE CREDIT: {balance.toLocaleString('en-IN')}</span>
-          {creditOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-        </button>
-        {creditOpen && (
-          <div className="space-y-1.5 p-2">
-            <div className="bg-[#f2f2f2] px-3 py-1.5">
-              <p className="text-[9px] font-bold uppercase text-[#343a40]">BALANCE</p>
-              <p className="font-lato text-xs font-black text-black">
-                {balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              <div className="bg-[#f2f2f2] px-3 py-1.5">
-                <p className="text-[9px] font-bold uppercase text-[#343a40]">FREE CASH</p>
-                <p className="font-lato text-xs font-black text-black">
-                  {bonusBalance.toFixed(2)}
-                </p>
-              </div>
-              <div className="bg-[#f2f2f2] px-3 py-1.5">
-                <p className="text-[9px] font-bold uppercase text-[#343a40]">NET EXPOSURE</p>
-                <p className="font-lato text-xs font-black text-[#dc2626]">{exposure}</p>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 1 Click Betting Enabled Bar */}
-      <div className="overflow-hidden border border-[#dee2e6] bg-[#fab418]">
+      {/* 1 Click Betting Enabled Bar (Dark Navy bar matching screenshot layout) */}
+      <div className="overflow-hidden border border-[#dee2e6] bg-[#0f2462] text-white">
         <label htmlFor="one-click-bet-toggle" className="flex cursor-pointer items-center justify-between px-3 py-2">
-          <span className="flex items-center gap-2 text-xs font-bold text-black">
+          <span className="flex items-center gap-2 text-xs font-bold text-white">
             <input
               id="one-click-bet-toggle"
               name="oneClickBetting"
               type="checkbox"
               checked={oneClickEnabled}
               onChange={(e) => setOneClickEnabled(e.target.checked)}
-              className="h-4 w-4 accent-[#0f2462]"
+              className="h-4 w-4 rounded-sm accent-[#fab418]"
             />
             <span>1 Click Betting Enabled</span>
           </span>
-          {oneClickEnabled && <Pencil className="h-3.5 w-3.5 text-black" />}
+          {oneClickEnabled && <Pencil className="h-3.5 w-3.5 text-[#fab418]" />}
         </label>
         {oneClickEnabled && (
           <div className="grid grid-cols-4 gap-1 bg-white p-1.5">
@@ -168,12 +151,19 @@ export function MatchBetslipSidebar({
         )}
       </div>
 
-      {/* Active Place Bet Slip Box */}
+      {/* Place Bet Bar */}
       <div className="overflow-hidden border border-[#dee2e6] bg-white">
-        <div className="bg-[#0f2462] px-3 py-2 text-xs font-bold uppercase text-white">
-          Place Bet
-        </div>
-        {currentSelection ? (
+        <button
+          type="button"
+          onClick={() => setPlaceBetOpen((p) => !p)}
+          className="flex w-full items-center justify-between bg-[#0f2462] px-3 py-2 text-xs font-bold text-white"
+        >
+          <span>Place Bet</span>
+          {currentSelection && (
+            placeBetOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />
+          )}
+        </button>
+        {currentSelection && placeBetOpen && (
           <InlineBetslip
             selection={currentSelection}
             onClose={() => {
@@ -181,64 +171,89 @@ export function MatchBetslipSidebar({
               onClearSelection?.();
             }}
           />
-        ) : (
-          <div className="p-4 text-center text-xs text-[#343a40]">
-            Click on any Back or Lay odds to place a bet.
-          </div>
         )}
       </div>
 
-      {/* My Bets (N) / Edit Stakes Tabs */}
-      <div className="border border-[#dee2e6] bg-white p-2">
-        <div className="mb-2 grid grid-cols-2 gap-1">
+      {/* My Bets (N) / Edit Stakes Table Card */}
+      <div className="overflow-hidden border border-[#dee2e6] bg-white">
+        <div className="flex items-center justify-between bg-[#0f2462] px-3 py-2 text-white">
           <button
             type="button"
             onClick={() => setActiveTab('openbets')}
             className={clsx(
-              'py-1.5 text-[11px] font-bold',
-              activeTab === 'openbets'
-                ? 'bg-[#0f2462] text-white'
-                : 'bg-[#cccccc] text-[#212529] hover:bg-[#bbbbbb]'
+              'text-xs font-bold transition',
+              activeTab === 'openbets' ? 'text-white' : 'text-white/75 hover:text-white'
             )}
           >
             My Bets ({openBets.length})
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('editstakes')}
+            onClick={() => setActiveTab((prev) => (prev === 'editstakes' ? 'openbets' : 'editstakes'))}
             className={clsx(
-              'py-1.5 text-[11px] font-bold',
+              'rounded px-2 py-0.5 text-[10px] font-bold transition',
               activeTab === 'editstakes'
-                ? 'bg-[#0f2462] text-white'
-                : 'bg-[#cccccc] text-[#212529] hover:bg-[#bbbbbb]'
+                ? 'bg-[#fab418] text-black'
+                : 'bg-white/15 text-white hover:bg-white/25'
             )}
           >
-            Edit Stakes
+            {activeTab === 'editstakes' ? 'Back to Bets' : 'Edit Stakes'}
           </button>
         </div>
 
         {activeTab === 'openbets' ? (
           openBets.length === 0 ? (
-            <div className="bg-[#f2f2f2] py-4 text-center text-xs text-[#343a40]">
+            <div className="bg-[#f8f9fa] py-3.5 text-center text-xs text-[#6b7280]">
               Place bet to see it here
             </div>
           ) : (
-            <div className="space-y-1.5">
-              {openBets.slice(0, 6).map((b) => (
-                <div key={b.id} className="border border-[#dee2e6] bg-[#f2f2f2] p-2 text-[11px]">
-                  <p className="truncate font-bold text-[#212529]">{b.matchTitle}</p>
-                  <div className="flex justify-between text-[#343a40]">
-                    <span>
-                      {b.marketLabel} ({b.type.toUpperCase()}) @ {b.odds}
-                    </span>
-                    <span className="font-bold text-black">₹{b.stake}</span>
-                  </div>
-                </div>
-              ))}
+            <div className="text-[11px]">
+              <div className="grid grid-cols-[1fr_44px_64px] items-center border-b border-[#dee2e6] bg-[#f8f9fa] px-2.5 py-1.5 text-[10px] font-bold text-[#212529]">
+                <span>Back / Lay Selection</span>
+                <span className="text-right">Odds</span>
+                <span className="text-right">Amount</span>
+              </div>
+              <div className="divide-y divide-[#e5e7eb]">
+                {openBets.slice(0, 8).map((b) => {
+                  const isLay = b.type === 'lay';
+                  return (
+                    <div
+                      key={b.id}
+                      className={clsx(
+                        'grid grid-cols-[1fr_44px_64px] items-center px-2.5 py-2',
+                        isLay ? 'bg-[#ffeef2]/50' : 'bg-[#eef6ff]/50'
+                      )}
+                    >
+                      <div className="flex min-w-0 items-center gap-2 pr-1">
+                        <span
+                          className={clsx(
+                            'flex h-7 w-7 shrink-0 items-center justify-center rounded text-[9px] font-black uppercase',
+                            isLay
+                              ? 'bg-[#FAA9BA] text-white'
+                              : 'bg-[#72BBEF] text-[#0f2462]'
+                          )}
+                        >
+                          {isLay ? 'NO' : 'YES'}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-[#212529]" title={b.marketLabel}>
+                            {b.marketLabel} @ {b.odds}
+                          </p>
+                          <p className="truncate text-[10px] text-[#6b7280]">{b.matchTitle}</p>
+                        </div>
+                      </div>
+                      <span className="text-right font-bold text-[#212529]">{b.odds}</span>
+                      <span className="text-right font-bold text-black">
+                        {b.stake.toFixed(2)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )
         ) : (
-          <div className="space-y-2 p-1 text-xs">
+          <div className="space-y-2 p-2.5 text-xs">
             <div className="grid grid-cols-2 gap-1.5">
               {stakePresets.map((s, idx) => (
                 <input
@@ -272,6 +287,49 @@ export function MatchBetslipSidebar({
           </div>
         )}
       </div>
+
+      {/* AVAILABLE CREDIT Collapsible Box */}
+      <div className="overflow-hidden border border-[#dee2e6] bg-white">
+        <button
+          type="button"
+          onClick={() => setCreditOpen((p) => !p)}
+          className="flex w-full items-center justify-between bg-[#0f2462] px-3 py-1.5 text-[11px] font-bold uppercase text-white"
+        >
+          <span>AVAILABLE CREDIT: {balance.toLocaleString('en-IN')}</span>
+          {creditOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+        </button>
+        {creditOpen && (
+          <div className="space-y-1.5 p-2">
+            <div className="bg-[#f2f2f2] px-3 py-1.5">
+              <p className="text-[9px] font-bold uppercase text-[#343a40]">BALANCE</p>
+              <p className="font-lato text-xs font-black text-black">
+                {balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <div className="bg-[#f2f2f2] px-3 py-1.5">
+                <p className="text-[9px] font-bold uppercase text-[#343a40]">FREE CASH</p>
+                <p className="font-lato text-xs font-black text-black">
+                  {bonusBalance.toFixed(2)}
+                </p>
+              </div>
+              <div className="bg-[#f2f2f2] px-3 py-1.5">
+                <p className="text-[9px] font-bold uppercase text-[#343a40]">NET EXPOSURE</p>
+                <p className="font-lato text-xs font-black text-[#dc2626]">{exposure}</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Compact Casino Shortcut */}
+      <Link
+        href="/casino?search=Andar%20Bahar"
+        className="flex h-8 w-full items-center justify-center gap-1.5 rounded bg-[#0f2462] px-3 text-[11px] font-bold uppercase text-[#fab418] transition hover:brightness-110"
+      >
+        <span>👉</span>
+        <span>Andar Bahar</span>
+      </Link>
     </aside>
   );
 }

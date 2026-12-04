@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, ExternalLink, Info, Lock, Minus, MonitorPlay, Plus, Star, Tv, X } from 'lucide-react';
+import { ChevronLeft, Info, Lock, Minus, MonitorPlay, Plus, Star, X } from 'lucide-react';
 import clsx from 'clsx';
 import { getMatchDetailData } from '@/data/matchDetails';
 import { formatMatchShortDate } from '@/data/reddy66';
@@ -12,8 +12,14 @@ import { useSports } from '@/context/SportsContext';
 import { MatchScorecard } from '@/components/MatchScorecard';
 import { MatchBetslipSidebar } from '@/components/MatchBetslipSidebar';
 import { InlineBetslip } from '@/components/InlineBetslip';
+import { FancyMarketsGrid } from '@/components/FancyMarketsGrid';
+import {
+  getMarketLimitsLabel,
+  partitionFancyMarkets,
+  splitExchangeHeaderMarkets,
+} from '@/lib/providers/sports/fancy-grouping';
 import { isMarketTradeable, orderMatchOddsRunners } from '@/lib/providers/sports/odds-math';
-import { getMatchWidgetUrls, openLiveTvPopup } from '@/lib/widgets/scoreWidget';
+import { getMatchWidgetUrls } from '@/lib/widgets/scoreWidget';
 import type {
   BetSelection,
   ExchangeMarket,
@@ -44,27 +50,10 @@ const MOCK_FANCY_ROWS = [
 ];
 
 function formatLiquidity(size: number): string {
-  if (!Number.isFinite(size) || size <= 0) return '-';
+  if (!Number.isFinite(size) || size <= 0) return '1000K';
   if (size >= 100_000) return `${(size / 1000).toFixed(0)}K`;
   if (size >= 1000) return `${(size / 1000).toFixed(1).replace(/\.0$/, '')}K`;
   return String(Math.round(size));
-}
-
-function classifyFancyCategory(market: ExchangeMarket): string {
-  const n = market.name.toLowerCase();
-  if (market.format === 'range' || n.includes('khado')) return 'KHADO / RANGE';
-  if (n.includes('last digit') || n.includes('digit')) return 'LAST DIGIT';
-  if (n.includes('odd/even') || n.includes('odd even')) return 'ODD/EVEN';
-  if (
-    n.includes('wicket') ||
-    n.includes('fall of') ||
-    n.includes('partnership') ||
-    n.includes('batsman')
-  ) {
-    return 'W/P MARKET';
-  }
-  if (market.format === 'line') return 'SESSIONS';
-  return 'OTHER';
 }
 
 function MarketStatusBadge({ market }: { market: ExchangeMarket }) {
@@ -90,6 +79,7 @@ interface FeedLadderCardProps {
   matchTitle: string;
   isStarred: boolean;
   isPrimary: boolean;
+  showExchangeBanner?: boolean;
   onToggleStar: () => void;
   onShowRules: () => void;
   activeSelection?: BetSelection;
@@ -104,6 +94,7 @@ function FeedLadderCard({
   matchTitle,
   isStarred,
   isPrimary,
+  showExchangeBanner = false,
   onToggleStar,
   onShowRules,
   activeSelection,
@@ -129,42 +120,43 @@ function FeedLadderCard({
 
   return (
     <div className="overflow-hidden border border-[#dee2e6] bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0f2462D9] px-3 py-1.5 text-white">
-        <div className="flex items-center gap-2">
-          {isPrimary ? (
-            <button
-              type="button"
-              onClick={onToggleStar}
-              title="Add To Multi Markets"
-              className="flex items-center gap-1 text-xs font-bold uppercase hover:text-[#fab418]"
-            >
-              <Star
-                className={clsx(
-                  'h-4 w-4',
-                  isStarred ? 'fill-[#fab418] text-[#fab418]' : 'text-white'
-                )}
-              />
-              <span>{market.name}</span>
-            </button>
-          ) : (
-            <span className="text-xs font-bold uppercase">{market.name}</span>
-          )}
-          <span className="rounded bg-[#fab418] px-2 py-0.5 text-[10px] font-black text-black">
+      <div className="flex items-center justify-between gap-2 bg-[#0f2462] px-3 py-1.5 text-white">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+          <button
+            type="button"
+            onClick={onToggleStar}
+            title="Add To Multi Markets"
+            className="flex min-w-0 items-center gap-1.5 text-xs font-bold uppercase hover:text-[#fab418]"
+          >
+            <Star
+              className={clsx(
+                'h-4 w-4 shrink-0',
+                isStarred ? 'fill-[#fab418] text-[#fab418]' : 'text-white'
+              )}
+            />
+            <span className="truncate">{market.name}</span>
+          </button>
+          <span className="shrink-0 rounded bg-white/25 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white sm:px-2 sm:text-[10px]">
             CASHOUT
+          </span>
+          <span className="hidden shrink-0 rounded bg-white/25 px-2 py-0.5 text-[10px] font-bold uppercase text-white sm:inline-block">
+            LOSS CUT
           </span>
           <MarketStatusBadge market={market} />
         </div>
-        <div className="flex items-center gap-2 text-[10px] font-bold">
-          <span>MIN:100 MAX:{isRate ? '25K' : '5L'}</span>
-          <button type="button" onClick={onShowRules} aria-label="Market rules">
-            <Info className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onShowRules}
+          aria-label="Market rules"
+          className="shrink-0 rounded-full text-white/95 hover:text-[#fab418]"
+        >
+          <Info className="h-4 w-4" />
+        </button>
       </div>
 
-      <div className="grid grid-cols-[1fr_140px] min-[921px]:grid-cols-[1fr_360px] items-center border-b border-[#dee2e6] bg-[#f2f2f2] px-3 py-1 text-[11px] font-bold text-[#343a40]">
-        <span />
-        <div className="grid grid-cols-2 text-center">
+      <div className="grid grid-cols-[1fr_140px] min-[921px]:grid-cols-[1fr_360px] items-center border-b border-[#dee2e6] bg-white px-3 py-1 text-[10px] font-bold text-[#212529]">
+        <span>{getMarketLimitsLabel(market)}</span>
+        <div className="grid grid-cols-2 text-center text-[11px] font-black text-[#212529]">
           <span>BACK</span>
           <span>LAY</span>
         </div>
@@ -367,6 +359,12 @@ function FeedLadderCard({
           );
         })}
       </div>
+
+      {showExchangeBanner && (
+        <div className="border-t border-[#e5e7eb] bg-white px-3 py-0.5 text-right text-[10px] font-bold uppercase text-[#8b0000]">
+          THE HIGHEST ODDS ALLOWED IN OUR EXCHANGE
+        </div>
+      )}
     </div>
   );
 }
@@ -463,9 +461,27 @@ export function MatchDetailView({ matchId }: { matchId: string }) {
   const [activeSelectionId, setActiveSelectionId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<'odds' | 'matched'>('odds');
   const [fancyTab, setFancyTab] = useState<string>('All');
+  const [fancySectionMode, setFancySectionMode] = useState<'fancy' | 'premium'>('fancy');
   const [premiumTab, setPremiumTab] = useState<string>('All');
   const [rulesModalOpen, setRulesModalOpen] = useState(false);
   const [showAllSettled, setShowAllSettled] = useState(false);
+  const [liveTvOpen, setLiveTvOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      setLiveTvOpen(false);
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    setLiveTvOpen(params.get('tv') === '1');
+
+    const mq = window.matchMedia('(min-width: 921px)');
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, [matchId]);
 
   const detail = match
     ? getMatchDetailData(match)
@@ -555,24 +571,10 @@ export function MatchDetailView({ matchId }: { matchId: string }) {
   const isRacing = match.sportId === 'horse-racing' || match.sportId === 'greyhound-racing';
   const isPurple = detail.premiumTheme === 'purple';
 
-  // Feed-grouped market lists
-  const matchOddsMarkets = mergedExchangeMarkets
-    .filter((m) => m.type === 'match_odds')
-    .sort((a, b) => {
-      const aPrimary = a.name.trim().toLowerCase() === 'match odds' ? 0 : 1;
-      const bPrimary = b.name.trim().toLowerCase() === 'match odds' ? 0 : 1;
-      return aPrimary - bPrimary;
-    });
-  const bookmakerMarkets = mergedExchangeMarkets.filter((m) => m.type === 'bookmaker');
+  // Feed-grouped market lists structured to match Reddy66 layout
+  const headerBuckets = splitExchangeHeaderMarkets(mergedExchangeMarkets);
   const fancyMarkets = mergedExchangeMarkets.filter((m) => m.type === 'fancy');
-
-  const feedFancyCategories = Array.from(
-    new Set(fancyMarkets.map((m) => classifyFancyCategory(m)))
-  );
-  const feedFancyTabs = ['All', ...feedFancyCategories];
-  const visibleFeedFancy = fancyMarkets.filter(
-    (m) => fancyTab === 'All' || classifyFancyCategory(m) === fancyTab
-  );
+  const fancyGroups = partitionFancyMarkets(fancyMarkets);
 
   // Mock fallback lists
   const filteredMockFancy = MOCK_FANCY_ROWS.filter(
@@ -587,58 +589,58 @@ export function MatchDetailView({ matchId }: { matchId: string }) {
       <div className="grid grid-cols-1 gap-2 min-[921px]:grid-cols-[1fr_320px]">
         {/* Left/Center Main Markets Column */}
         <div className="min-w-0 space-y-2">
-          {/* Match Header Bar (#0f2462) */}
-          <div className="flex items-center justify-between bg-[#0f2462] px-3 py-2 text-white">
-            <div className="flex min-w-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-white/15 hover:bg-white/25"
-                aria-label="Back"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <div className="min-w-0">
-                <h1 className="truncate text-sm font-black uppercase">{matchTitle}</h1>
-                <p className="text-[11px] font-semibold text-white/80">
-                  {formatMatchShortDate(match.startTime)} • {match.league}
-                </p>
+          {/* Match Header Bar (#0f2462) attached seamlessly to Horizontal Scorecard Slider */}
+          <div>
+            <div className="flex items-center justify-between gap-2 bg-[#0f2462] px-3 py-2 text-white">
+              <div className="flex min-w-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => router.back()}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-white/15 hover:bg-white/25"
+                  aria-label="Back"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <div className="min-w-0">
+                  <h1 className="truncate text-sm font-bold tracking-wide">
+                    {match.teamB ? `${match.teamA} Vs ${match.teamB}` : match.teamA}
+                  </h1>
+                  <p className="truncate text-[10px] font-semibold text-white/75">
+                    {match.league}
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="hidden text-[11px] font-bold text-white/95 sm:inline">
+                  {formatMatchShortDate(match.startTime)}
+                </span>
+                <span
+                  className={clsx(
+                    'rounded px-1.5 py-0.5 text-[9px] font-black uppercase',
+                    match.isLive ? 'bg-[#fab418] text-black' : 'bg-white/20 text-white'
+                  )}
+                >
+                  {match.isLive ? 'IN PLAY' : 'UPCOMING'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRulesModalOpen(true)}
+                  className="rounded p-1 hover:bg-white/15"
+                  aria-label="Market rules"
+                >
+                  <Info className="h-4 w-4" />
+                </button>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              {widgetUrls && (
-                <>
-                  <a
-                    href={widgetUrls.scorecardUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hidden sm:inline-flex items-center gap-1 rounded bg-white/15 px-2 py-1 text-[10px] font-bold uppercase text-white hover:bg-white/25"
-                  >
-                    <span>Scorecard</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => openLiveTvPopup(widgetUrls.liveTvUrl)}
-                    className="inline-flex items-center gap-1 rounded bg-[#fab418] px-2 py-1 text-[10px] font-black uppercase text-black hover:brightness-95"
-                  >
-                    <Tv className="h-3 w-3" />
-                    <span>Live TV</span>
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                onClick={() => setRulesModalOpen(true)}
-                className="rounded p-1 hover:bg-white/15"
-                aria-label="Market rules"
-              >
-                <Info className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
 
-          <MatchScorecard match={match} />
+            <MatchScorecard
+              match={match}
+              markets={mergedExchangeMarkets}
+              inlineTvActive={liveTvOpen && !isDesktop}
+              isDesktop={isDesktop}
+              onToggleLiveTv={() => setLiveTvOpen((p) => !p)}
+            />
+          </div>
 
           {/* Mobile Tabs: Odds | Matched Bet (0) */}
           <div className="mob-view flex items-center justify-between border border-[#dee2e6] bg-[#f2f2f2]">
@@ -666,12 +668,9 @@ export function MatchDetailView({ matchId }: { matchId: string }) {
             </div>
               <button
                 type="button"
-                onClick={() => {
-                  if (widgetUrls) openLiveTvPopup(widgetUrls.liveTvUrl);
-                  else router.push('#scorecard');
-                }}
+                onClick={() => setLiveTvOpen((p) => !p)}
                 className="pr-2 text-[#0f2462]"
-                aria-label={widgetUrls ? 'Watch Live TV' : 'Live stream info'}
+                aria-label={widgetUrls ? (liveTvOpen ? 'Hide Live TV' : 'Watch Live TV') : 'Live stream info'}
               >
                 <MonitorPlay className="h-4 w-4" />
               </button>
@@ -711,13 +710,14 @@ export function MatchDetailView({ matchId }: { matchId: string }) {
               ) : null}
 
               {/* Real Feed MATCH ODDS */}
-              {matchOddsMarkets.map((mkt, idx) => (
+              {headerBuckets.primaryMatchOdds.map((mkt, idx) => (
                 <FeedLadderCard
                   key={mkt.id}
                   market={mkt}
                   match={match}
                   matchTitle={matchTitle}
                   isPrimary={idx === 0}
+                  showExchangeBanner={idx === 0}
                   isStarred={isStarred}
                   onToggleStar={() => toggleMultiMarket(match.id)}
                   onShowRules={() => setRulesModalOpen(true)}
@@ -731,277 +731,107 @@ export function MatchDetailView({ matchId }: { matchId: string }) {
                 />
               ))}
 
-              {/* Real Feed BOOKMAKER */}
-              {bookmakerMarkets.length > 0 && (
-                <>
-                  <div className="bg-[#f2f2f2] px-3 py-1 text-center text-[11px] font-bold uppercase text-[#8b0000]">
-                    THE HIGHEST ODDS ALLOWED IN OUR EXCHANGE
-                  </div>
-                  {bookmakerMarkets.map((mkt) => (
-                    <FeedLadderCard
-                      key={mkt.id}
-                      market={mkt}
-                      match={match}
-                      matchTitle={matchTitle}
-                      isPrimary={false}
-                      isStarred={false}
-                      onToggleStar={() => {}}
-                      onShowRules={() => setRulesModalOpen(true)}
-                      activeSelection={activeSelection}
-                      isSelected={isSelected}
-                      onPickCell={handlePickFeedCell}
-                      onClearSelection={() => {
-                        if (activeSelection) removeSelection(activeSelection.id);
-                        setActiveSelectionId(null);
-                      }}
-                    />
-                  ))}
-                </>
-              )}
+              {/* Real Feed BOOKMAKER & MINI BOOKMAKER */}
+              {headerBuckets.bookmakerMarkets.map((mkt) => (
+                <FeedLadderCard
+                  key={mkt.id}
+                  market={mkt}
+                  match={match}
+                  matchTitle={matchTitle}
+                  isPrimary={false}
+                  isStarred={isStarred}
+                  onToggleStar={() => toggleMultiMarket(match.id)}
+                  onShowRules={() => setRulesModalOpen(true)}
+                  activeSelection={activeSelection}
+                  isSelected={isSelected}
+                  onPickCell={handlePickFeedCell}
+                  onClearSelection={() => {
+                    if (activeSelection) removeSelection(activeSelection.id);
+                    setActiveSelectionId(null);
+                  }}
+                />
+              ))}
 
-              {/* Real Feed FANCY (line / range / decimal) */}
+              {/* Real Feed FANCY (LINE spotlight -> FANCY | PREMIUM NEW -> 2-Col Subcategories -> Last Digit Cards) */}
               {fancyMarkets.length > 0 && (
-                <div className="overflow-hidden border border-[#dee2e6] bg-white">
-                  <div className="flex items-center justify-between bg-[#0f2462] px-3 py-1.5 text-white">
-                    <span className="text-xs font-black uppercase">
-                      FANCY ({fancyMarkets.length})
-                    </span>
-                    <span className="text-[10px] font-bold">Live Sessions / Khado / Odd-Even</span>
-                  </div>
-
-                  <div className="scrollbar-hide flex items-center gap-1 overflow-x-auto bg-[#cccccc] p-1">
-                    {feedFancyTabs.map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setFancyTab(t)}
-                        className={clsx(
-                          'shrink-0 px-3 py-1 text-[11px] font-bold uppercase',
-                          fancyTab === t
-                            ? 'bg-[#0f2462] text-white'
-                            : 'bg-white text-[#212529] hover:bg-[#f2f2f2]'
-                        )}
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="divide-y divide-[#dee2e6]">
-                    <div className="grid grid-cols-[1fr_140px_90px] items-center bg-[#f2f2f2] px-3 py-1 text-[10px] font-bold text-[#343a40]">
-                      <span>Market</span>
-                      <div className="grid grid-cols-2 text-center">
-                        <span>NO</span>
-                        <span>YES</span>
-                      </div>
-                      <span className="text-right">Status</span>
-                    </div>
-
-                    {visibleFeedFancy.map((fm) => {
-                      const tradeable = isMarketTradeable(fm);
-                      const statusText = fm.stale
-                        ? 'SUSPENDED'
-                        : fm.status === 'BALL_RUNNING'
-                          ? 'BALL RUNNING'
-                          : fm.status;
-
-                      const isFancyRowSelected =
-                        activeSelection &&
-                        activeSelection.matchId === match.id &&
-                        activeSelection.marketId === fm.id;
-
-                      // Multi-runner decimal fancy (e.g. Odd/Even, Last Digit 0-9, Top Batsman)
-                      if (fm.format === 'decimal') {
-                        return (
-                          <div key={fm.id} className="p-2.5">
-                            <div className="mb-1.5 flex items-center justify-between">
-                              <span className="text-xs font-bold text-[#212529]">{fm.name}</span>
-                              {!tradeable && (
-                                <span className="rounded bg-[#dc2626] px-1.5 py-0.5 text-[9px] font-black text-white">
-                                  {statusText}
-                                </span>
-                              )}
-                            </div>
-                            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
-                              {fm.runners.map((runner) => {
-                                const bCell = runner.back[0];
-                                const runnerTradeable =
-                                  tradeable && (!runner.status || runner.status === 'OPEN');
-                                return (
-                                  <button
-                                    key={runner.id}
-                                    type="button"
-                                    disabled={!runnerTradeable || !bCell}
-                                    onClick={() =>
-                                      bCell &&
-                                      handlePickFeedCell({
-                                        matchId: match.id,
-                                        matchTitle,
-                                        marketLabel: `${fm.name} - ${runner.name}`,
-                                        type: 'back',
-                                        odds: Math.round(bCell.price * 100) / 100,
-                                        marketId: fm.id,
-                                        marketName: fm.name,
-                                        marketType: 'fancy',
-                                        format: 'decimal',
-                                        runnerId: runner.id,
-                                        selectionName: runner.name,
-                                      })
-                                    }
-                                    className={clsx(
-                                      'flex flex-col items-center justify-center rounded border px-2 py-1.5',
-                                      runnerTradeable && bCell
-                                        ? 'border-[#72BBEF] bg-[#A7D8FD] hover:bg-[#72BBEF]'
-                                        : 'border-[#dee2e6] bg-[#f2f2f2] opacity-70'
-                                    )}
-                                  >
-                                    <span className="max-w-full truncate text-[11px] font-bold text-black">
-                                      {runner.name}
-                                    </span>
-                                    <span className="text-xs font-black text-[#0f2462]">
-                                      {bCell ? bCell.price.toFixed(2) : '-'}
-                                    </span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {isFancyRowSelected && activeSelection && (
-                              <div className="mt-2 min-[921px]:hidden">
-                                <InlineBetslip
-                                  selection={activeSelection}
-                                  onClose={() => {
-                                    removeSelection(activeSelection.id);
-                                    setActiveSelectionId(null);
-                                  }}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        );
-                      }
-
-                      // Line or Range market
-                      const runner = fm.runners[0];
-                      const noCell = runner?.lay[0];
-                      const yesCell = runner?.back[0];
-                      const isRange = fm.format === 'range';
-
-                      return (
-                        <div key={fm.id}>
-                          <div className="relative grid grid-cols-[1fr_140px_90px] items-center">
-                            <div className="truncate px-3 py-2 text-xs font-bold text-[#212529]" title={fm.name}>
-                              {fm.name}
-                            </div>
-
-                            <div className="relative grid grid-cols-2">
-                              {!isRange && noCell ? (
-                                <button
-                                  type="button"
-                                  disabled={!tradeable}
-                                  onClick={() =>
-                                    runner &&
-                                    handlePickFeedCell({
-                                      matchId: match.id,
-                                      matchTitle,
-                                      marketLabel: fm.name,
-                                      type: 'lay',
-                                      odds: noCell.price,
-                                      marketId: fm.id,
-                                      marketName: fm.name,
-                                      marketType: 'fancy',
-                                      format: 'line',
-                                      runnerId: runner.id,
-                                      selectionName: runner.name,
-                                      line: noCell.price,
-                                      rate: noCell.size > 0 ? noCell.size : 100,
-                                    })
-                                  }
-                                  className="flex h-10 flex-col items-center justify-center border-r border-white bg-[#F9C9D4] hover:bg-[#FAA9BA]"
-                                >
-                                  <span className="text-xs font-black leading-none text-black">
-                                    {noCell.price}
-                                  </span>
-                                  <span className="text-[9px] font-semibold text-[#343a40]">
-                                    {noCell.size || 100}
-                                  </span>
-                                </button>
-                              ) : (
-                                <div className="flex h-10 items-center justify-center border-r border-white bg-[#ffc3dc]/45 text-xs text-[#343a40]">
-                                  -
-                                </div>
-                              )}
-
-                              {yesCell ? (
-                                <button
-                                  type="button"
-                                  disabled={!tradeable}
-                                  onClick={() =>
-                                    runner &&
-                                    handlePickFeedCell({
-                                      matchId: match.id,
-                                      matchTitle,
-                                      marketLabel: fm.name,
-                                      type: 'back',
-                                      odds: yesCell.price,
-                                      marketId: fm.id,
-                                      marketName: fm.name,
-                                      marketType: 'fancy',
-                                      format: fm.format,
-                                      runnerId: runner.id,
-                                      selectionName: runner.name,
-                                      line: yesCell.price,
-                                      rate: yesCell.size > 0 ? yesCell.size : 100,
-                                      rangeWidth: isRange ? (yesCell.width ?? 1) : undefined,
-                                    })
-                                  }
-                                  className="flex h-10 flex-col items-center justify-center bg-[#A7D8FD] hover:bg-[#72BBEF]"
-                                >
-                                  <span className="text-xs font-black leading-none text-black">
-                                    {isRange && yesCell.width
-                                      ? `${yesCell.price}–${yesCell.price + yesCell.width - 1}`
-                                      : yesCell.price}
-                                  </span>
-                                  <span className="text-[9px] font-semibold text-[#343a40]">
-                                    {yesCell.size || 100}
-                                  </span>
-                                </button>
-                              ) : (
-                                <div className="flex h-10 items-center justify-center bg-[#b2d9ff]/45 text-xs text-[#343a40]">
-                                  -
-                                </div>
-                              )}
-
-                              {!tradeable && (
-                                <div className="absolute inset-0 flex items-center justify-center bg-[#1f2937]/90 text-[10px] font-black uppercase text-[#fca5a5]">
-                                  {statusText}
-                                </div>
-                              )}
-                            </div>
-
-                            <div className="px-2 text-right text-[9px] font-bold">
-                              <span className={tradeable ? 'text-[#167122]' : 'text-[#6c757d]'}>
-                                {tradeable ? 'OPEN' : 'LOCKED'}
-                              </span>
-                            </div>
-                          </div>
-
-                          {isFancyRowSelected && activeSelection && (
-                            <div className="min-[921px]:hidden">
-                              <InlineBetslip
-                                selection={activeSelection}
-                                onClose={() => {
-                                  removeSelection(activeSelection.id);
-                                  setActiveSelectionId(null);
+                <FancyMarketsGrid
+                  matchId={match.id}
+                  matchTitle={matchTitle}
+                  groups={fancyGroups}
+                  sectionMode={fancySectionMode}
+                  onChangeSectionMode={setFancySectionMode}
+                  activeCategory={fancyTab}
+                  onChangeCategory={setFancyTab}
+                  activeSelection={activeSelection}
+                  isSelected={isSelected}
+                  placedBets={placedBets}
+                  onPickCell={handlePickFeedCell}
+                  onClearSelection={() => {
+                    if (activeSelection) removeSelection(activeSelection.id);
+                    setActiveSelectionId(null);
+                  }}
+                  onShowRules={() => setRulesModalOpen(true)}
+                  isStarred={isStarred}
+                  onToggleStar={() => toggleMultiMarket(match.id)}
+                  premiumContent={
+                    <div className="space-y-2 p-2">
+                      {fancyGroups.grouped['EXTRA MARKET'].length > 0 ? (
+                        <div className="divide-y divide-[#dee2e6] border border-[#dee2e6]">
+                          {fancyGroups.grouped['EXTRA MARKET'].map((em) => (
+                            <div key={em.id} className="flex items-center justify-between px-3 py-2 text-xs">
+                              <span className="font-bold text-[#212529]">{em.name}</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setFancySectionMode('fancy');
+                                  setFancyTab('EXTRA MARKET');
                                 }}
-                              />
+                                className="rounded bg-[#0f2462] px-2.5 py-1 text-[10px] font-bold uppercase text-white"
+                              >
+                                View Odds
+                              </button>
                             </div>
-                          )}
+                          ))}
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                      ) : (
+                        <div className="border border-[#dee2e6] bg-[#f8f9fa] p-5 text-center text-xs text-[#4b5563]">
+                          All live outcomes for this match are currently streamed in Match Odds, Bookmaker &amp; Fancy tabs above.
+                          <div className="mt-2">
+                            <button
+                              type="button"
+                              onClick={() => setFancySectionMode('fancy')}
+                              className="rounded bg-[#0f2462] px-3 py-1 text-[11px] font-bold uppercase text-white hover:bg-[#1a3da6]"
+                            >
+                              Back to Fancy Markets
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  }
+                />
               )}
+
+              {/* Bottom TIED MATCH Card (below Last Digit cards) */}
+              {headerBuckets.bottomMatchOdds.map((mkt) => (
+                <FeedLadderCard
+                  key={mkt.id}
+                  market={mkt}
+                  match={match}
+                  matchTitle={matchTitle}
+                  isPrimary={false}
+                  isStarred={isStarred}
+                  onToggleStar={() => toggleMultiMarket(match.id)}
+                  onShowRules={() => setRulesModalOpen(true)}
+                  activeSelection={activeSelection}
+                  isSelected={isSelected}
+                  onPickCell={handlePickFeedCell}
+                  onClearSelection={() => {
+                    if (activeSelection) removeSelection(activeSelection.id);
+                    setActiveSelectionId(null);
+                  }}
+                />
+              ))}
 
               {/* Settled Markets History (paginated cleanly) */}
               {mergedSettledResults.length > 0 && (
@@ -1601,6 +1431,8 @@ export function MatchDetailView({ matchId }: { matchId: string }) {
         <div className="web-view self-start min-[921px]:sticky min-[921px]:top-[108px]">
           <MatchBetslipSidebar
             matchId={match.id}
+            liveTvActive={liveTvOpen && isDesktop}
+            onToggleLiveTv={() => setLiveTvOpen((p) => !p)}
             activeSelectionId={activeSelectionId}
             onClearSelection={() => setActiveSelectionId(null)}
           />

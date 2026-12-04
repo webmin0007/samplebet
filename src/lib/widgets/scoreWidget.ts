@@ -6,7 +6,7 @@ export interface MatchWidgetUrls {
 }
 
 /**
- * Build external Scorecard and Live TV popup/tab URLs for Fancy Odds events (`ev_*`).
+ * Build external Scorecard and Live TV widget URLs for Fancy Odds events (`ev_*`).
  * Returns `null` if widget token is unset/placeholder or the match ID is a non-feed mock ID.
  */
 export function getMatchWidgetUrls(eventId: string): MatchWidgetUrls | null {
@@ -29,14 +29,35 @@ export function getMatchWidgetUrls(eventId: string): MatchWidgetUrls | null {
 }
 
 /**
- * Open Live TV stream in a compact 480x320 popup window per provider guidelines
- * (iframe embedding is disabled on localhost).
+ * Open Live Scorecard in a 420x680 pop-up window per provider spec
+ * (use inside an <a href target="_blank"> click handler with preventDefault fallback).
  */
-export function openLiveTvPopup(liveTvUrl: string): Window | null {
-  if (typeof window === 'undefined' || !liveTvUrl) return null;
+export function openScorecardPopup(scorecardUrl: string): Window | null {
+  if (typeof window === 'undefined' || !scorecardUrl) return null;
   return window.open(
-    liveTvUrl,
-    'livetv',
-    'width=480,height=320,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes'
+    scorecardUrl,
+    'scorecard',
+    'width=420,height=680,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes'
   );
+}
+
+/**
+ * Checks HTTP response headers from a widget URL to confirm third-party
+ * framing is permitted (`frame-ancestors *` without `X-Frame-Options` block).
+ */
+export function isFramingAllowed(headers: Pick<Headers, 'get'>): boolean {
+  const xfo = (headers.get('x-frame-options') || '').trim().toLowerCase();
+  if (xfo === 'deny' || xfo === 'sameorigin') {
+    return false;
+  }
+  const csp = (headers.get('content-security-policy') || '').toLowerCase();
+  const match = csp.match(/frame-ancestors\s+([^;]+)/);
+  if (match) {
+    const directive = match[1].trim();
+    if (directive.includes("'none'") || directive.includes("'self'")) {
+      return false;
+    }
+    return directive.includes('*');
+  }
+  return true;
 }

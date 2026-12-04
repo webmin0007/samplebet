@@ -10,7 +10,7 @@ import { useLiveFeed, type LiveMarketTick } from '@/context/LiveFeedContext';
 import { useAuth } from '@/context/AuthContext';
 import { InlineBetslip } from '@/components/InlineBetslip';
 import { formatMatchShortDate, toExchangeSportPath } from '@/data/reddy66';
-import { getMatchWidgetUrls, openLiveTvPopup } from '@/lib/widgets/scoreWidget';
+import { getMatchWidgetUrls, openScorecardPopup } from '@/lib/widgets/scoreWidget';
 
 function OddsCellButton({
   matchId,
@@ -221,19 +221,23 @@ export function MatchItem({ match }: { match: Match }) {
             )}
             {widgetUrls ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => openLiveTvPopup(widgetUrls.liveTvUrl)}
+                <Link
+                  href={`${detailHref}?tv=1`}
                   title="Watch Live TV"
                   aria-label={`Watch Live TV for ${title}`}
                   className="rounded p-0.5 text-[#1a3da6] hover:bg-[#1a3da6]/10"
                 >
                   <MonitorPlay className="h-3.5 w-3.5" />
-                </button>
+                </Link>
                 <a
                   href={widgetUrls.scorecardUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const w = openScorecardPopup(widgetUrls.scorecardUrl);
+                    if (!w) window.open(widgetUrls.scorecardUrl, '_blank', 'noopener,noreferrer');
+                  }}
                   title="Open Live Scorecard"
                   className="rounded-[2px] bg-[#167122] px-1 py-0.5 text-[9px] font-black text-white hover:brightness-95"
                 >
@@ -376,19 +380,23 @@ export function MatchItem({ match }: { match: Match }) {
             )}
             {widgetUrls ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => openLiveTvPopup(widgetUrls.liveTvUrl)}
+                <Link
+                  href={`${detailHref}?tv=1`}
                   title="Watch Live TV"
                   aria-label={`Watch Live TV for ${title}`}
                   className="p-0.5 text-[#1a3da6]"
                 >
                   <MonitorPlay className="h-3.5 w-3.5" />
-                </button>
+                </Link>
                 <a
                   href={widgetUrls.scorecardUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const w = openScorecardPopup(widgetUrls.scorecardUrl);
+                    if (!w) window.open(widgetUrls.scorecardUrl, '_blank', 'noopener,noreferrer');
+                  }}
                   title="Live Scorecard"
                   className="rounded-[2px] bg-[#167122] px-1 py-0.5 text-[8px] font-black text-white"
                 >
