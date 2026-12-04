@@ -82,7 +82,10 @@ export function RegisterForm() {
 
         <form onSubmit={handleSubmit} className="space-y-2.5">
           <div>
+            <label htmlFor="reg-username" className="sr-only">Username</label>
             <input
+              id="reg-username"
+              name="username"
               type="text"
               required
               autoComplete="username"
@@ -94,18 +97,26 @@ export function RegisterForm() {
             <p className="mt-0.5 text-[10px] text-gray-400">Used to login — choose carefully</p>
           </div>
 
-          <input
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email address"
-            className="h-9 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] focus:border-[#1a3da6] focus:outline-none"
-          />
+          <div>
+            <label htmlFor="reg-email" className="sr-only">Email address</label>
+            <input
+              id="reg-email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email address"
+              className="h-9 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] focus:border-[#1a3da6] focus:outline-none"
+            />
+          </div>
 
           <div>
+            <label htmlFor="reg-phone" className="sr-only">Mobile Number</label>
             <input
+              id="reg-phone"
+              name="phone"
               type="tel"
               required
               autoComplete="tel"
@@ -119,7 +130,10 @@ export function RegisterForm() {
           </div>
 
           <div className="relative">
+            <label htmlFor="reg-password" className="sr-only">Password</label>
             <input
+              id="reg-password"
+              name="password"
               type={showPassword ? 'text' : 'password'}
               required
               autoComplete="new-password"
@@ -139,7 +153,10 @@ export function RegisterForm() {
           </div>
 
           <div className="relative">
+            <label htmlFor="reg-confirm-password" className="sr-only">Confirm Password</label>
             <input
+              id="reg-confirm-password"
+              name="confirmPassword"
               type={showConfirmPassword ? 'text' : 'password'}
               required
               autoComplete="new-password"
@@ -158,13 +175,18 @@ export function RegisterForm() {
             </button>
           </div>
 
-          <input
-            type="text"
-            value={campaignCode}
-            onChange={(e) => setCampaignCode(e.target.value)}
-            placeholder="Referral / Campaign Code (Optional)"
-            className="h-9 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] focus:border-[#1a3da6] focus:outline-none"
-          />
+          <div>
+            <label htmlFor="reg-campaign" className="sr-only">Referral or Campaign Code</label>
+            <input
+              id="reg-campaign"
+              name="campaignCode"
+              type="text"
+              value={campaignCode}
+              onChange={(e) => setCampaignCode(e.target.value)}
+              placeholder="Referral / Campaign Code (Optional)"
+              className="h-9 w-full rounded border border-[#dee2e6] bg-[#f8f9fa] px-3 text-xs font-semibold text-[#212529] focus:border-[#1a3da6] focus:outline-none"
+            />
+          </div>
 
           <button
             type="submit"

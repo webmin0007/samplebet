@@ -1,0 +1,23 @@
+
+> lotus777@0.1.0 dev
+> node scripts/dev.mjs
+
+  ▲ Next.js 14.2.30
+  - Local:        http://localhost:3001
+  - Network:      http://0.0.0.0:3001
+  - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 3.3s
+ ○ Compiling / ...
+ ✓ Compiled / in 2.3s (86 modules)
+The user aborted a request.
+
+Retrying 1/3...
+The user aborted a request.
+
+Retrying 1/3...
+The user aborted a request.
+
+Retrying 1/3...
+ ✓ Compiled in 7.9s (428 modules)

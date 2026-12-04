@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { envConfig } from '@/lib/env';
+import type { ExchangeMarket, ExchangeMarketResult } from '@/types';
 
 export type FeedConnectionStatus = 'connected' | 'connecting' | 'disconnected' | 'simulated';
 
@@ -21,8 +22,15 @@ export interface LiveMarketTick {
   layOdds: number;
   backStake: number;
   layStake: number;
-  direction: 'up' | 'down';
+  suspended?: boolean;
+  direction?: 'up' | 'down';
   timestamp: number;
+}
+
+export interface LiveEventPatch {
+  inplay?: boolean;
+  state?: string;
+  name?: string;
 }
 
 interface LiveFeedContextType {
@@ -30,6 +38,11 @@ interface LiveFeedContextType {
   subscribedMatchId: string | null;
   subscribeMatch: (matchId: string | null) => void;
   getLiveMarketTick: (matchId: string, marketIndex: number) => LiveMarketTick | null;
+  getLiveExchangeMarket: (matchId: string, marketId: string) => ExchangeMarket | null;
+  getLiveExchangeMarketsForMatch: (matchId: string) => ExchangeMarket[];
+  isMarketRemoved: (matchId: string, marketId: string) => boolean;
+  getLiveMarketResults: (matchId: string) => ExchangeMarketResult[];
+  getEventPatch: (matchId: string) => LiveEventPatch | null;
 }
 
 const LiveFeedContext = createContext<LiveFeedContextType | null>(null);
@@ -40,6 +53,17 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
   const [ticksByMatch, setTicksByMatch] = useState<Record<string, Record<number, LiveMarketTick>>>(
     {}
   );
+  const [marketsByMatch, setMarketsByMatch] = useState<
+    Record<string, Record<string, ExchangeMarket>>
+  >({});
+  const [removedByMatch, setRemovedByMatch] = useState<Record<string, Record<string, true>>>({});
+  const [resultsByMatch, setResultsByMatch] = useState<
+    Record<string, Record<string, ExchangeMarketResult>>
+  >({});
+  const [eventPatchesByMatch, setEventPatchesByMatch] = useState<Record<string, LiveEventPatch>>(
+    {}
+  );
+
   const wsRef = useRef<WebSocket | null>(null);
 
   const subscribeMatch = useCallback((matchId: string | null) => {
@@ -60,12 +84,50 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const handleMarketUpdate = useCallback((matchId: string, market: ExchangeMarket) => {
+    if (!matchId || !market?.id) return;
+    setMarketsByMatch((prev) => ({
+      ...prev,
+      [matchId]: {
+        ...(prev[matchId] || {}),
+        [market.id]: market,
+      },
+    }));
+    setRemovedByMatch((prev) => {
+      if (!prev[matchId]?.[market.id]) return prev;
+      const nextMatch = { ...prev[matchId] };
+      delete nextMatch[market.id];
+      return { ...prev, [matchId]: nextMatch };
+    });
+  }, []);
+
+  const handleMarketRemove = useCallback((matchId: string, marketId: string) => {
+    if (!matchId || !marketId) return;
+    setRemovedByMatch((prev) => ({
+      ...prev,
+      [matchId]: {
+        ...(prev[matchId] || {}),
+        [marketId]: true,
+      },
+    }));
+  }, []);
+
+  const handleMarketResult = useCallback((matchId: string, result: ExchangeMarketResult) => {
+    if (!matchId || !result?.marketId) return;
+    setResultsByMatch((prev) => ({
+      ...prev,
+      [matchId]: {
+        ...(prev[matchId] || {}),
+        [result.marketId]: result,
+      },
+    }));
+  }, []);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const externalWsUrl = envConfig.liveOddsWsUrl;
 
-    // 1. Connect to external paid Sports WebSocket if configured in .env.local
     if (externalWsUrl) {
       setConnectionStatus('connecting');
       const ws = new WebSocket(externalWsUrl);
@@ -98,20 +160,32 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    // 2. Built-in SSE live odds feed (/api/odds/stream) when no external WSS URL is set
     const streamUrl = subscribedMatchId
       ? `/api/odds/stream?matchId=${encodeURIComponent(subscribedMatchId)}`
       : '/api/odds/stream';
 
     const evtSource = new EventSource(streamUrl);
-    evtSource.onopen = () => setConnectionStatus('simulated');
+    evtSource.onopen = () =>
+      setConnectionStatus((prev) => (prev === 'connected' ? 'connected' : 'simulated'));
+
     evtSource.onmessage = (event) => {
       try {
         const parsed = JSON.parse(event.data);
         if (parsed?.type === 'connected') {
-          setConnectionStatus('simulated');
+          setConnectionStatus(parsed.provider === 'api' ? 'connected' : 'simulated');
         } else if (parsed?.type === 'odds_tick') {
           handleIncomingTick(parsed as LiveMarketTick);
+        } else if (parsed?.type === 'market_update' && parsed.market) {
+          handleMarketUpdate(parsed.matchId, parsed.market as ExchangeMarket);
+        } else if (parsed?.type === 'market_remove' && parsed.marketRemovedId) {
+          handleMarketRemove(parsed.matchId, parsed.marketRemovedId);
+        } else if (parsed?.type === 'market_result' && parsed.marketResult) {
+          handleMarketResult(parsed.matchId, parsed.marketResult as ExchangeMarketResult);
+        } else if (parsed?.type === 'event_update' && parsed.eventPatch) {
+          setEventPatchesByMatch((prev) => ({
+            ...prev,
+            [parsed.matchId]: { ...(prev[parsed.matchId] || {}), ...parsed.eventPatch },
+          }));
         }
       } catch {
         // ignore parse errors
@@ -124,13 +198,54 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
     return () => {
       evtSource.close();
     };
-  }, [subscribedMatchId, handleIncomingTick]);
+  }, [
+    subscribedMatchId,
+    handleIncomingTick,
+    handleMarketUpdate,
+    handleMarketRemove,
+    handleMarketResult,
+  ]);
 
   const getLiveMarketTick = useCallback(
     (matchId: string, marketIndex: number): LiveMarketTick | null => {
       return ticksByMatch[matchId]?.[marketIndex] || null;
     },
     [ticksByMatch]
+  );
+
+  const getLiveExchangeMarket = useCallback(
+    (matchId: string, marketId: string): ExchangeMarket | null => {
+      return marketsByMatch[matchId]?.[marketId] || null;
+    },
+    [marketsByMatch]
+  );
+
+  const getLiveExchangeMarketsForMatch = useCallback(
+    (matchId: string): ExchangeMarket[] => {
+      return Object.values(marketsByMatch[matchId] || {});
+    },
+    [marketsByMatch]
+  );
+
+  const isMarketRemoved = useCallback(
+    (matchId: string, marketId: string): boolean => {
+      return Boolean(removedByMatch[matchId]?.[marketId]);
+    },
+    [removedByMatch]
+  );
+
+  const getLiveMarketResults = useCallback(
+    (matchId: string): ExchangeMarketResult[] => {
+      return Object.values(resultsByMatch[matchId] || {});
+    },
+    [resultsByMatch]
+  );
+
+  const getEventPatch = useCallback(
+    (matchId: string): LiveEventPatch | null => {
+      return eventPatchesByMatch[matchId] || null;
+    },
+    [eventPatchesByMatch]
   );
 
   return (
@@ -140,6 +255,11 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
         subscribedMatchId,
         subscribeMatch,
         getLiveMarketTick,
+        getLiveExchangeMarket,
+        getLiveExchangeMarketsForMatch,
+        isMarketRemoved,
+        getLiveMarketResults,
+        getEventPatch,
       }}
     >
       {children}
@@ -147,8 +267,10 @@ export function LiveFeedProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useLiveFeed() {
+export function useLiveFeed(): LiveFeedContextType {
   const ctx = useContext(LiveFeedContext);
-  if (!ctx) throw new Error('useLiveFeed must be used within LiveFeedProvider');
+  if (!ctx) {
+    throw new Error('useLiveFeed must be used within LiveFeedProvider');
+  }
   return ctx;
 }

@@ -1,8 +1,8 @@
 'use client';
 
 import { Star } from 'lucide-react';
-import { matches } from '@/data/matches';
 import { MatchItem } from '@/components/MatchItem';
+import { useSports } from '@/context/SportsContext';
 
 const GROUPS = [
   { id: 'cricket', label: 'Cricket' },
@@ -11,6 +11,16 @@ const GROUPS = [
 ];
 
 export default function TopMatchesPage() {
+  const { matches, loading } = useSports();
+
+  if (loading && matches.length === 0) {
+    return (
+      <div className="flex min-h-[200px] items-center justify-center bg-white text-xs font-bold text-[#343a40]">
+        Loading top matches...
+      </div>
+    );
+  }
+
   return (
     <div className="bg-white p-2">
       <div className="overflow-hidden border border-[#dee2e6] bg-white">

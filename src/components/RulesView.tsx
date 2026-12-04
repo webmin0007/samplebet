@@ -77,8 +77,8 @@ const RULE_CATEGORIES: RuleCategory[] = [
     ],
   },
   {
-    id: 'sportbook',
-    label: 'Sportbook',
+    id: 'sportsbook',
+    label: 'Sportsbook',
     rules: [
       '1. Premium Sportsbook markets settle on official governing body statistics.',
       '2. Cashout availability depends on live market liquidity and active match state.',
@@ -107,7 +107,7 @@ export function RulesView() {
       </div>
 
       {/* Category Tabs */}
-      <div className="custom-scrollbar flex items-center gap-1 overflow-x-auto bg-[#cccccc] p-1">
+      <div className="scrollbar-hide flex items-center gap-1 overflow-x-auto bg-[#cccccc] p-1">
         {RULE_CATEGORIES.map((cat) => (
           <button
             key={cat.id}

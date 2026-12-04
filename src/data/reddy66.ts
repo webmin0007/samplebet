@@ -194,7 +194,7 @@ export const SIDEBAR_SPORTS_ITEMS: SidebarSportItem[] = [
   },
   {
     id: 'greyhound-racing',
-    label: 'GreyHound',
+    label: 'Greyhound',
     href: '/exchange_sports/greyhound',
     competitions: [
       'Romford BAGS 500m',
@@ -247,13 +247,13 @@ export const SIDEBAR_SPORTS_ITEMS: SidebarSportItem[] = [
   },
   {
     id: 'kabaddi',
-    label: 'kabaddi',
+    label: 'Kabaddi',
     href: '/exchange_sports/kabaddi',
     competitions: ['Pro Kabaddi League'],
   },
   {
     id: 'other',
-    label: 'other',
+    label: 'Other',
     href: '/exchange_sports/other',
     competitions: ['Cock Fight Live Arena', 'World Snooker Championship', 'BWF Super Series Badminton'],
   },

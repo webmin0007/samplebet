@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import clsx from 'clsx';
-import { matches } from '@/data/matches';
 import {
   SPORT_BAR_TABS,
   formatMatchShortDate,
@@ -15,6 +15,7 @@ import { SportIcon } from '@/components/SportIcon';
 import { MatchItem } from '@/components/MatchItem';
 import { useSearch } from '@/context/SearchContext';
 import { useAuth } from '@/context/AuthContext';
+import { useSports } from '@/context/SportsContext';
 
 interface ExchangeLobbyProps {
   defaultTab?: string;
@@ -22,7 +23,6 @@ interface ExchangeLobbyProps {
   standaloneSportPage?: boolean;
 }
 
-const FEATURED_PILLS = matches.filter((m) => m.isLive).slice(0, 8);
 const RACING_COUNTRIES = ['ALL', 'AU', 'GB', 'US', 'AE'];
 
 export function ExchangeLobby({
@@ -33,11 +33,13 @@ export function ExchangeLobby({
   const router = useRouter();
   const { query } = useSearch();
   const { isLoggedIn } = useAuth();
+  const { matches, loading } = useSports();
 
   const [activeTab, setActiveTab] = useState<string>(normalizeSportSlug(defaultTab));
   const [filterMode, setFilterMode] = useState<'all' | 'live' | 'virtual' | 'premium'>('all');
   const [viewBy, setViewBy] = useState<'TIME' | 'COMPETITION'>('TIME');
   const [racingCountry, setRacingCountry] = useState<string>('ALL');
+  const desktopTabsRef = useRef<HTMLDivElement>(null);
 
   const handleSelectSportTab = (tab: (typeof SPORT_BAR_TABS)[number]) => {
     if (tab.href) {
@@ -56,6 +58,17 @@ export function ExchangeLobby({
     setRacingCountry('ALL');
   };
 
+  const tabCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    let liveCount = 0;
+    for (const m of matches) {
+      if (m.isLive) liveCount++;
+      map.set(m.sportId, (map.get(m.sportId) || 0) + 1);
+    }
+    map.set('inplay', liveCount);
+    return map;
+  }, [matches]);
+
   const filteredMatches = useMemo(() => {
     const q = query.trim().toLowerCase();
     const leagueFilter = initialLeague.trim().toLowerCase();
@@ -73,6 +86,9 @@ export function ExchangeLobby({
       ) {
         return false;
       }
+      if (filterMode === 'premium' && (m.marketCount ?? m.markets.length) <= 1) {
+        return false;
+      }
 
       if (leagueFilter && !m.league.toLowerCase().includes(leagueFilter)) {
         return false;
@@ -84,7 +100,17 @@ export function ExchangeLobby({
       ) {
         const l = m.league.toLowerCase();
         if (racingCountry === 'AU' && !l.includes('melbourne')) return false;
-        if (racingCountry === 'GB' && !l.includes('ascot') && !l.includes('cheltenham') && !l.includes('romford') && !l.includes('sheffield') && !l.includes('crayford') && !l.includes('monmore')) return false;
+        if (
+          racingCountry === 'GB' &&
+          !l.includes('ascot') &&
+          !l.includes('cheltenham') &&
+          !l.includes('romford') &&
+          !l.includes('sheffield') &&
+          !l.includes('crayford') &&
+          !l.includes('monmore')
+        ) {
+          return false;
+        }
         if (racingCountry === 'AE' && !l.includes('dubai')) return false;
       }
 
@@ -98,7 +124,7 @@ export function ExchangeLobby({
       }
       return true;
     });
-  }, [activeTab, filterMode, initialLeague, query, racingCountry]);
+  }, [matches, activeTab, filterMode, initialLeague, query, racingCountry]);
 
   const groupedByLeague = useMemo(() => {
     const map = new Map<string, typeof filteredMatches>();
@@ -111,12 +137,21 @@ export function ExchangeLobby({
   }, [filteredMatches]);
 
   const isRacing = activeTab === 'horse-racing' || activeTab === 'greyhound-racing';
+  const featuredPills = matches.filter((m) => m.isLive).slice(0, 8);
+
+  if (loading && matches.length === 0) {
+    return (
+      <div className="flex items-center justify-center py-20 text-xs font-bold text-[#343a40]">
+        Loading live events...
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white">
       {/* 1. Featured Match Pills Strip */}
       <div className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto border-b border-[#dee2e6] bg-white px-2 py-1.5">
-        {FEATURED_PILLS.map((m) => (
+        {featuredPills.map((m) => (
           <Link
             key={m.id}
             href={`${toExchangeSportPath(m.sportId)}/${m.id}`}
@@ -124,46 +159,76 @@ export function ExchangeLobby({
           >
             <SportIcon sport={m.sportId} className="h-3.5 w-3.5" light />
             <span className="whitespace-nowrap text-[12px] font-black">
-              {m.teamA} v {m.teamB}
+              {m.teamB ? `${m.teamA} v ${m.teamB}` : m.teamA}
             </span>
-            <span className="rounded-full bg-[#167122] px-2 py-0.5 text-[10px] font-bold text-white whitespace-nowrap">
+            <span className="whitespace-nowrap rounded-full bg-[#167122] px-2 py-0.5 text-[10px] font-bold text-white">
               {formatMatchShortDate(m.startTime)}
             </span>
           </Link>
         ))}
       </div>
 
-      {/* 2. Sports Category Bar (Desktop Rectangular Tabs) */}
-      <div className="web-view custom-scrollbar flex h-[36px] items-center overflow-x-auto bg-[#cccccc]">
-        {SPORT_BAR_TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => handleSelectSportTab(tab)}
-              className={clsx(
-                'flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap border-r border-[#0f2462] px-3.5 text-xs font-bold uppercase transition-colors',
-                isActive
-                  ? 'bg-[#0f2462] text-white'
-                  : 'bg-[#cccccc] text-black hover:bg-[#bbbbbb]'
-              )}
-            >
-              <span>{tab.label}</span>
-              {tab.isNew && (
-                <span className="rounded-[2px] bg-[#ef4444] px-1 text-[9px] font-black text-white">
-                  NEW
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* 2. Sports Category Bar (Desktop Rectangular Tabs with scroll controls) */}
+      <div className="web-view relative flex h-[36px] items-center bg-[#cccccc]">
+        <button
+          type="button"
+          onClick={() => desktopTabsRef.current?.scrollBy({ left: -240, behavior: 'smooth' })}
+          aria-label="Scroll sports left"
+          className="flex h-full w-6 shrink-0 items-center justify-center border-r border-[#0f2462] bg-[#b8b8b8] text-black hover:bg-[#a6a6a6]"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+        </button>
+
+        <div ref={desktopTabsRef} className="scrollbar-hide flex h-full flex-1 items-center overflow-x-auto">
+          {SPORT_BAR_TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            const count = tabCounts.get(tab.id) || 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleSelectSportTab(tab)}
+                className={clsx(
+                  'flex h-full shrink-0 items-center gap-1.5 whitespace-nowrap border-r border-[#0f2462] px-3 text-xs font-bold uppercase transition-colors',
+                  isActive ? 'bg-[#0f2462] text-white' : 'bg-[#cccccc] text-black hover:bg-[#bbbbbb]'
+                )}
+              >
+                <span>{tab.label}</span>
+                {count > 0 && (
+                  <span
+                    className={clsx(
+                      'rounded px-1 py-0.2 text-[9px] font-black',
+                      isActive ? 'bg-white/20 text-[#fab418]' : 'bg-[#0f2462]/15 text-[#0f2462]'
+                    )}
+                  >
+                    {count}
+                  </span>
+                )}
+                {tab.isNew && (
+                  <span className="rounded-[2px] bg-[#ef4444] px-1 text-[9px] font-black text-white">
+                    NEW
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => desktopTabsRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}
+          aria-label="Scroll sports right"
+          className="flex h-full w-6 shrink-0 items-center justify-center border-l border-[#0f2462] bg-[#b8b8b8] text-black hover:bg-[#a6a6a6]"
+        >
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
       </div>
 
       {/* 2b. Sports Category Bar (Mobile Icon-over-Label Strip) */}
       <div className="mob-view scrollbar-hide flex items-center gap-1 overflow-x-auto bg-[#0f2462] px-1.5 py-1.5">
         {SPORT_BAR_TABS.map((tab) => {
           const isActive = activeTab === tab.id;
+          const count = tabCounts.get(tab.id) || 0;
           return (
             <button
               key={tab.id}
@@ -171,18 +236,20 @@ export function ExchangeLobby({
               onClick={() => handleSelectSportTab(tab)}
               className={clsx(
                 'relative flex min-w-[66px] shrink-0 flex-col items-center justify-center gap-1 rounded px-2 py-1.5 text-white',
-                isActive ? 'bg-[#1a3da6] border-b-2 border-white' : 'hover:bg-white/10'
+                isActive ? 'border-b-2 border-white bg-[#1a3da6]' : 'hover:bg-white/10'
               )}
             >
-              {tab.isNew && (
+              {tab.isNew ? (
                 <span className="absolute right-0.5 top-0.5 rounded bg-white px-1 text-[8px] font-black text-[#ef4444]">
                   NEW
                 </span>
-              )}
+              ) : count > 0 ? (
+                <span className="absolute right-0.5 top-0.5 rounded bg-[#fab418] px-1 text-[8px] font-black text-[#0f2462]">
+                  {count}
+                </span>
+              ) : null}
               <SportIcon sport={tab.iconKey} className="h-4 w-4" light />
-              <span className="whitespace-nowrap text-[10px] font-bold uppercase">
-                {tab.label}
-              </span>
+              <span className="whitespace-nowrap text-[10px] font-bold uppercase">{tab.label}</span>
             </button>
           );
         })}
@@ -223,11 +290,15 @@ export function ExchangeLobby({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-[#343a40]">View by:</span>
+          <label htmlFor="exchange-view-by" className="text-xs font-bold text-[#343a40]">
+            View by:
+          </label>
           <select
+            id="exchange-view-by"
+            name="viewBy"
             value={viewBy}
             onChange={(e) => setViewBy(e.target.value as 'TIME' | 'COMPETITION')}
-            className="h-[24px] w-[95px] rounded-[4px] bg-[#1a3da6] px-1.5 text-[11px] font-bold text-white focus:outline-none"
+            className="h-[24px] w-[105px] rounded-[4px] bg-[#1a3da6] px-1.5 text-[11px] font-bold text-white focus:outline-none"
           >
             <option value="TIME">TIME</option>
             <option value="COMPETITION">COMPETITION</option>
@@ -282,8 +353,30 @@ export function ExchangeLobby({
       {/* Exchange Match Rows */}
       <div>
         {filteredMatches.length === 0 ? (
-          <div className="border-b border-[#dee2e6] bg-white py-8 text-center text-xs font-bold text-[#343a40]">
-            No events found in this category.
+          <div className="space-y-2 border-b border-[#dee2e6] bg-white py-8 text-center">
+            <p className="text-xs font-bold text-[#343a40]">No events found in this category.</p>
+            <div className="flex justify-center gap-2">
+              {filterMode !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setFilterMode('all')}
+                  className="rounded bg-[#0f2462] px-3 py-1.5 text-[11px] font-bold uppercase text-white hover:bg-[#1a3da6]"
+                >
+                  Clear Filter
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setFilterMode('all');
+                  if (standaloneSportPage) router.push('/');
+                  else setActiveTab('inplay');
+                }}
+                className="rounded bg-[#1a3da6] px-3 py-1.5 text-[11px] font-bold uppercase text-white hover:bg-[#0f2462]"
+              >
+                Browse In-Play Matches
+              </button>
+            </div>
           </div>
         ) : viewBy === 'COMPETITION' ? (
           groupedByLeague.map(([league, list]) => (

@@ -100,9 +100,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
   const refreshWallet = useCallback(async () => {
     const supabase = isLiveSupabaseActive() ? getSupabaseBrowserClient() : null;
-    if (!supabase || !isLoggedIn) return;
+    if (!supabase || !isLoggedIn || !UUID_REGEX.test(user.id)) return;
 
     setIsLoadingWallet(true);
     try {

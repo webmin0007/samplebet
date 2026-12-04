@@ -9,6 +9,7 @@ import { BetSlipProvider } from '@/context/BetSlipContext';
 import { CasinoProvider } from '@/context/CasinoContext';
 import { SearchProvider } from '@/context/SearchContext';
 import { NotificationProvider } from '@/context/NotificationContext';
+import { SportsProvider } from '@/context/SportsContext';
 
 /**
  * Composes every functional domain context in strict dependency order:
@@ -19,15 +20,17 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <ToastProvider>
       <AuthProvider>
         <WalletProvider>
-          <LiveFeedProvider>
-            <BetSlipProvider>
-              <CasinoProvider>
-                <NotificationProvider>
-                  <SearchProvider>{children}</SearchProvider>
-                </NotificationProvider>
-              </CasinoProvider>
-            </BetSlipProvider>
-          </LiveFeedProvider>
+          <SportsProvider>
+            <LiveFeedProvider>
+              <BetSlipProvider>
+                <CasinoProvider>
+                  <NotificationProvider>
+                    <SearchProvider>{children}</SearchProvider>
+                  </NotificationProvider>
+                </CasinoProvider>
+              </BetSlipProvider>
+            </LiveFeedProvider>
+          </SportsProvider>
         </WalletProvider>
       </AuthProvider>
     </ToastProvider>

@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { AppProviders } from '@/context/AppProviders';
 import { Navbar } from '@/components/Navbar';
 import { Sidebar } from '@/components/Sidebar';
+import { Footer } from '@/components/Footer';
 import { Toast } from '@/components/ui/Toast';
 import { useToast } from '@/context/ToastContext';
 
@@ -59,6 +60,7 @@ function LayoutShell({ children }: { children: ReactNode }) {
         <Sidebar />
         <main className="min-w-0 flex-1 bg-white">{children}</main>
       </div>
+      <Footer />
 
       {/* Promo Giveaway / Download APK Modal on Home load */}
       {promoOpen && (

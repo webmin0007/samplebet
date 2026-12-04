@@ -62,7 +62,12 @@ function LoginForm() {
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
+            <label htmlFor="login-identifier" className="sr-only">
+              Email, Username, or Mobile Number
+            </label>
             <input
+              id="login-identifier"
+              name="identifier"
               type="text"
               required
               autoComplete="username"
@@ -77,7 +82,12 @@ function LoginForm() {
           </div>
 
           <div className="relative">
+            <label htmlFor="login-password" className="sr-only">
+              Password
+            </label>
             <input
+              id="login-password"
+              name="password"
               type={showPassword ? 'text' : 'password'}
               required
               autoComplete="current-password"
@@ -115,7 +125,7 @@ function LoginForm() {
 
           <p className="text-center text-xs font-semibold text-[#343a40]">
             Don&apos;t have an account?{' '}
-            <Link href="/signup" className="font-black text-[#1a3da6] hover:underline">
+            <Link href="/register" className="font-black text-[#1a3da6] hover:underline">
               Sign Up
             </Link>
           </p>
