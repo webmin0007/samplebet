@@ -9,6 +9,8 @@ import { useWallet } from '@/context/WalletContext';
 import { useToast } from '@/context/ToastContext';
 import { InlineBetslip } from '@/components/InlineBetslip';
 import { getMatchWidgetUrls } from '@/lib/widgets/scoreWidget';
+import { useWidgetStatus } from '@/lib/widgets/useWidgetStatus';
+import { LiveTvFallback } from '@/components/LiveTvFallback';
 
 export function MatchBetslipSidebar({
   matchId,
@@ -32,6 +34,7 @@ export function MatchBetslipSidebar({
 
   const isTvOpen = liveTvActive ?? localTvOpen;
   const toggleTv = onToggleLiveTv ?? (() => setLocalTvOpen((p) => !p));
+  const tvMode = useWidgetStatus(matchId, 'tv', !!widgetUrls && isTvOpen);
   const {
     selections,
     removeSelection,
@@ -71,13 +74,17 @@ export function MatchBetslipSidebar({
               <div>
                 {isTvOpen ? (
                   <div className="bg-black">
-                    <iframe
-                      src={widgetUrls.liveTvUrl}
-                      title="Live TV Stream"
-                      className="aspect-video w-full border-0"
-                      allow="autoplay; fullscreen"
-                      allowFullScreen
-                    />
+                    {tvMode === 'embed' ? (
+                      <iframe
+                        src={widgetUrls.liveTvUrl}
+                        title="Live TV Stream"
+                        className="aspect-video w-full border-0"
+                        allow="autoplay; fullscreen"
+                        allowFullScreen
+                      />
+                    ) : (
+                      <LiveTvFallback mode={tvMode} url={widgetUrls.liveTvUrl} />
+                    )}
                     <div className="flex items-center justify-end bg-[#0f2462] px-2.5 py-1.5 text-[10px]">
                       <button
                         type="button"

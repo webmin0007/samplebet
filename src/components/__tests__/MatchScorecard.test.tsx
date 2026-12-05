@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExchangeMarket, Match } from '@/types';
 import { MatchScorecard } from '../MatchScorecard';
 
@@ -88,6 +88,66 @@ function makeMarkets(): ExchangeMarket[] {
     },
   ];
 }
+
+type Status = { success: boolean; embeddable: boolean; available: boolean };
+const EMBED: Status = { success: true, embeddable: true, available: true };
+
+function mockWidgetStatus(byKind: { sc?: Status; tv?: Status }) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      const kind = String(url).includes('kind=tv') ? 'tv' : 'sc';
+      return { json: async () => byKind[kind] ?? EMBED } as Response;
+    })
+  );
+}
+
+beforeEach(() => mockWidgetStatus({}));
+afterEach(() => vi.unstubAllGlobals());
+
+describe('MatchScorecard vendor framing guard', () => {
+  it('hides the scorecard iframe and shows own panel when vendor has no data', async () => {
+    mockWidgetStatus({ sc: { success: true, embeddable: false, available: false } });
+    render(<MatchScorecard match={makeMatch('ev_nodata001')} isDesktop />);
+    expect(await screen.findByText('IN PLAY')).toBeInTheDocument();
+    expect(screen.queryByTitle('Abu Dhabi Knight Riders Live Scorecard')).not.toBeInTheDocument();
+    expect(screen.queryByText(/open scorecard/i)).not.toBeInTheDocument();
+  });
+
+  it('offers Open Scorecard window when data exists but framing is blocked', async () => {
+    mockWidgetStatus({ sc: { success: true, embeddable: false, available: true } });
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<MatchScorecard match={makeMatch('ev_blocked001')} isDesktop />);
+    fireEvent.click(await screen.findByRole('button', { name: /open scorecard/i }));
+    expect(open).toHaveBeenCalledWith(
+      expect.stringContaining('/sc?event=ev_blocked001'),
+      'reddy66_scorecard',
+      expect.stringContaining('noopener')
+    );
+    expect(screen.queryByTitle('Abu Dhabi Knight Riders Live Scorecard')).not.toBeInTheDocument();
+    open.mockRestore();
+  });
+
+  it('keeps scorecard iframe if the status check itself fails (fail-open)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
+    render(<MatchScorecard match={makeMatch('ev_offline001')} isDesktop />);
+    const iframe = screen.getByTitle('Abu Dhabi Knight Riders Live Scorecard');
+    await vi.waitFor(() => expect(iframe.className).not.toContain('invisible'));
+  });
+
+  it('never renders a blocked Live TV iframe; offers Watch Live TV window instead', async () => {
+    mockWidgetStatus({ tv: { success: true, embeddable: false, available: true } });
+    render(<MatchScorecard match={makeMatch('ev_tvblock01')} isDesktop={false} inlineTvActive />);
+    expect(await screen.findByRole('button', { name: /watch live tv/i })).toBeInTheDocument();
+    expect(screen.queryByTitle('Live TV Stream')).not.toBeInTheDocument();
+  });
+
+  it('renders Live TV iframe when vendor allows embedding', async () => {
+    mockWidgetStatus({ tv: EMBED });
+    render(<MatchScorecard match={makeMatch('ev_tvembed01')} isDesktop={false} inlineTvActive />);
+    expect(await screen.findByTitle('Live TV Stream')).toBeInTheDocument();
+  });
+});
 
 describe('MatchScorecard horizontal slider', () => {
   it('embeds inline Live Scorecard iframe for ev_* matches without popup buttons', () => {

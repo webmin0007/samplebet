@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Tv, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Tv, X } from 'lucide-react';
 import clsx from 'clsx';
 import type { ExchangeMarket, Match } from '@/types';
 import { formatMatchShortDate } from '@/data/reddy66';
 import { getMatchWidgetUrls } from '@/lib/widgets/scoreWidget';
+import { openWidgetWindow, useWidgetStatus } from '@/lib/widgets/useWidgetStatus';
+import { LiveTvFallback } from '@/components/LiveTvFallback';
 import { partitionFancyMarkets, splitExchangeHeaderMarkets } from '@/lib/providers/sports/fancy-grouping';
 import { findPrimaryMatchOddsMarket, orderMatchOddsRunners } from '@/lib/providers/sports/odds-math';
 
@@ -69,6 +71,10 @@ export function MatchScorecard({
   const widgetUrls = useMemo(() => getMatchWidgetUrls(match.id), [match.id]);
   const isFeedMatch = match.id.startsWith('ev_');
   const s = match.sportId;
+  // Vendor blocks framing (X-Frame-Options SAMEORIGIN) on its "no data" page and on Live TV,
+  // so verify before rendering an iframe — otherwise Chrome shows a broken "refused to connect" box.
+  const scMode = useWidgetStatus(match.id, 'sc', isFeedMatch && !!widgetUrls);
+  const tvMode = useWidgetStatus(match.id, 'tv', isFeedMatch && !!widgetUrls && inlineTvActive);
 
   const slides: SlideDescriptor[] = useMemo(() => {
     const list: SlideDescriptor[] = [
@@ -215,16 +221,25 @@ export function MatchScorecard({
               >
                 {slide.id === 'scorecard' && (
                   isFeedMatch ? (
-                    widgetUrls ? (
-                      <div className="w-full bg-[#050810]">
+                    widgetUrls && scMode !== 'unavailable' && scMode !== 'popup' ? (
+                      <div className="relative w-full bg-[#050810]" style={{ height: `${WIDGET_HEIGHT}px` }}>
                         <iframe
                           src={widgetUrls.scorecardUrl}
                           title={`${match.teamA} Live Scorecard`}
-                          className="block w-full border-0 bg-[#050810]"
+                          className={clsx(
+                            'block w-full border-0 bg-[#050810]',
+                            scMode === 'checking' && 'invisible'
+                          )}
                           style={{ height: `${WIDGET_HEIGHT}px`, colorScheme: 'dark' }}
                           allow="autoplay; fullscreen"
                           allowFullScreen
                         />
+                        {scMode === 'checking' && (
+                          <div className="absolute inset-0 flex items-center justify-center text-[11px] text-white/60">
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-[#fab418]" />
+                            <span className="ml-2">Loading scorecard…</span>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#081A4B] via-[#0f2462] to-[#134224] px-4 py-4 text-xs">
@@ -240,6 +255,16 @@ export function MatchScorecard({
                           </span>
                           {match.score && (
                             <p className="mt-1 text-xs font-bold text-[#a7f3d0]">{match.score}</p>
+                          )}
+                          {widgetUrls && scMode === 'popup' && (
+                            <button
+                              type="button"
+                              onClick={() => openWidgetWindow(widgetUrls.scorecardUrl, 'sc')}
+                              className="mt-1.5 inline-flex items-center gap-1 rounded bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase text-white hover:bg-white/25"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              <span>Open Scorecard</span>
+                            </button>
                           )}
                         </div>
                       </div>
@@ -464,13 +489,17 @@ export function MatchScorecard({
                             </button>
                           )}
                         </div>
-                        <iframe
-                          src={widgetUrls.liveTvUrl}
-                          title="Live TV Stream"
-                          className="aspect-video w-full border-0"
-                          allow="autoplay; fullscreen"
-                          allowFullScreen
-                        />
+                        {tvMode === 'embed' ? (
+                          <iframe
+                            src={widgetUrls.liveTvUrl}
+                            title="Live TV Stream"
+                            className="aspect-video w-full border-0"
+                            allow="autoplay; fullscreen"
+                            allowFullScreen
+                          />
+                        ) : (
+                          <LiveTvFallback mode={tvMode} url={widgetUrls.liveTvUrl} />
+                        )}
                       </div>
                     ) : (
                       <div className="flex aspect-video flex-col items-center justify-center gap-2 bg-gradient-to-b from-[#081A4B] to-[#050810] p-4 text-center">
