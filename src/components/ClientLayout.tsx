@@ -82,14 +82,14 @@ function LayoutShell({ children }: { children: ReactNode }) {
             </button>
             <div
               onClick={() => {
-                showToast('Official Reddy66 APK download ready (demo)', 'success');
+                showToast('Official Rudra777 APK download ready (demo)', 'success');
                 setPromoOpen(false);
               }}
               className="cursor-pointer"
             >
               <Image
                 src="/assets/extractpics-files/banner__e02c747f-26a1-4254-a766-84845eebcd6a-extractpics.webp"
-                alt="Download Reddy66 APK"
+                alt="Download Rudra777 APK"
                 width={500}
                 height={540}
                 className="h-auto w-full object-cover"

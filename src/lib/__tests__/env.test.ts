@@ -31,10 +31,10 @@ describe('env', () => {
     expect(isSupabaseConfigured()).toBe(true);
   });
 
-  it('getServerEnv exposes sports/casino provider selection with mock default', async () => {
+  it('getServerEnv locks sports feed to api and defaults casino aggregator to mock', async () => {
     const { getServerEnv } = await import('@/lib/env');
     const env = getServerEnv();
-    expect(env.sportsFeedProvider).toBe('mock');
+    expect(env.sportsFeedProvider).toBe('api');
     expect(env.casinoAggregatorProvider).toBe('mock');
   });
 

@@ -101,60 +101,52 @@ describe('MatchScorecard horizontal slider', () => {
     expect(screen.queryByRole('link', { name: /scorecard/i })).not.toBeInTheDocument();
   });
 
-  it('switches horizontally via arrows, pill tabs, dots, and touch swipe', () => {
+  it('switches via arrows, pill tabs, dots, and touch swipe (all slides mounted; inactive hidden)', () => {
     render(<MatchScorecard match={makeMatch()} markets={makeMarkets()} isDesktop={false} />);
 
     const track = screen.getByTestId('scorecard-slider-track');
-    expect(track.style.transform).toBe('translateX(-0%)');
+    // Iframe stays mounted across slide switches so STATSCOREWidget state is preserved
+    const iframe = screen.getByTitle('Abu Dhabi Knight Riders Live Scorecard');
+    expect(iframe).toBeInTheDocument();
+    // Slide 0 (scorecard) is active — its wrapper is NOT hidden
+    expect(iframe.closest('.hidden')).toBeNull();
 
-    // Click Next arrow -> Slide 1 (Match Stats)
+    // Click Next arrow -> Slide 1 (Match Stats) active, scorecard wrapper gains 'hidden'
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
-    expect(track.style.transform).toBe('translateX(-100%)');
-
-    // Verify Match Stats slide displays real probabilities & distribution counts
     expect(screen.getByText('67%')).toBeInTheDocument();
     expect(screen.getByText('33%')).toBeInTheDocument();
     expect(screen.getByText('4 Total Markets')).toBeInTheDocument();
+    expect(iframe.closest('.hidden')).not.toBeNull();
 
     // Click Next arrow -> Slide 2 (Live TV on mobile)
     fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
-    expect(track.style.transform).toBe('translateX(-200%)');
+    expect(screen.getByText(/Live TV Stream Ready/i)).toBeInTheDocument();
 
     // Touch swipe right (prev) -> back to Slide 1
     const sliderArea = track.parentElement!;
     fireEvent.touchStart(sliderArea, { touches: [{ clientX: 80, clientY: 100 }] });
     fireEvent.touchEnd(sliderArea, { changedTouches: [{ clientX: 200, clientY: 102 }] });
-    expect(track.style.transform).toBe('translateX(-100%)');
+    expect(screen.getByText('4 Total Markets')).toBeInTheDocument();
 
-    // Click indicator dot -> Live Scorecard (Slide 0)
+    // Click indicator dot -> Live Scorecard (Slide 0) again, wrapper no longer hidden
     fireEvent.click(screen.getByRole('button', { name: 'Go to Live Scorecard' }));
-    expect(track.style.transform).toBe('translateX(-0%)');
+    expect(iframe.closest('.hidden')).toBeNull();
   });
 
-  it('resizes inline widget height only on trusted postMessage origin', () => {
+  it('locks iframe to fixed height regardless of vendor postMessage', () => {
     render(<MatchScorecard match={makeMatch()} isDesktop />);
     const iframe = screen.getByTitle('Abu Dhabi Knight Riders Live Scorecard') as HTMLIFrameElement;
-    expect(iframe.style.height).toBe('285px');
+    expect(iframe.style.height).toBe('200px');
 
-    // Untrusted origin ignored
-    fireEvent(
-      window,
-      new MessageEvent('message', {
-        origin: 'https://untrusted.example.com',
-        data: { height: 420 },
-      })
-    );
-    expect(iframe.style.height).toBe('285px');
-
-    // Trusted origin accepted and clamped
+    // Even a trusted-origin height message is ignored — all games keep the same UI size
     fireEvent(
       window,
       new MessageEvent('message', {
         origin: 'https://score-staging.s3ven777.live',
-        data: { height: 390 },
+        data: { height: 320 },
       })
     );
-    expect(iframe.style.height).toBe('390px');
+    expect(iframe.style.height).toBe('200px');
   });
 
   it('omits Live TV slide on desktop when inlineTvActive is false to preserve TV minutes', () => {

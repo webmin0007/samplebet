@@ -4,8 +4,7 @@ import { Suspense } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ExchangeLobby } from '@/components/ExchangeLobby';
-import { sportSlugs } from '@/data/sports';
-import { normalizeSportSlug } from '@/data/reddy66';
+import { normalizeSportSlug, sportSlugs } from '@/data/reddy66';
 
 function SportRouteContent() {
   const params = useParams();

@@ -545,7 +545,7 @@ export function Navbar() {
       {isLoggedIn && (
         <div className="overflow-hidden border-t border-white/15 bg-[#1a3da6] py-0.5 text-[12px] font-medium text-white">
           <div className="marquee-track">
-            WELCOME TO REDDY66 EXCHANGE • FASTEST DEPOSIT &amp; WITHDRAWAL 24/7 • CRICKET FANTASY11, AVIATOR &amp; LIVE CASINO AVAILABLE NOW • PLAY RESPONSIBLY
+            WELCOME TO RUDRA777 EXCHANGE • FASTEST DEPOSIT &amp; WITHDRAWAL 24/7 • CRICKET FANTASY11, AVIATOR &amp; LIVE CASINO AVAILABLE NOW • PLAY RESPONSIBLY
           </div>
         </div>
       )}

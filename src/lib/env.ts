@@ -4,7 +4,7 @@ export const envConfig = {
   supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
   supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
   liveOddsWsUrl: process.env.NEXT_PUBLIC_LIVE_ODDS_WS_URL || '',
-  scoreWidgetUrl: process.env.NEXT_PUBLIC_SCORE_WIDGET_URL || 'https://score-staging.s3ven777.live',
+  scoreWidgetUrl: process.env.NEXT_PUBLIC_SCORE_WIDGET_URL || 'https://score.s3ven777.live',
   scoreWidgetToken: process.env.NEXT_PUBLIC_SCORE_WIDGET_TOKEN || '',
   allowDemoLogin: (process.env.NEXT_PUBLIC_ALLOW_DEMO_LOGIN || 'false').toLowerCase() === 'true',
 };
@@ -28,12 +28,16 @@ export function getServerEnv() {
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
     supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
     supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-    sportsFeedWsUrl: process.env.SPORTS_FEED_WS_URL || '',
+    sportsFeedWsUrl: process.env.SPORTS_FEED_WS_URL || 'https://api.fancyodds.live',
     sportsFeedApiKey: process.env.SPORTS_FEED_API_KEY || '',
-    sportsFeedProvider: (process.env.SPORTS_FEED_PROVIDER || 'mock') as 'mock' | 'api',
+    sportsFeedProvider: 'api' as const,
     casinoAggregatorApiUrl: process.env.CASINO_AGGREGATOR_API_URL || '',
     casinoAggregatorMerchantId: process.env.CASINO_AGGREGATOR_MERCHANT_ID || '',
     casinoAggregatorSecretKey: process.env.CASINO_AGGREGATOR_SECRET_KEY || '',
     casinoAggregatorProvider: (process.env.CASINO_AGGREGATOR_PROVIDER || 'mock') as 'mock' | 'api',
+    gxWalletPrivateSeed: process.env.GX_WALLET_PRIVATE_SEED || '',
+    gxWalletKeyId: process.env.GX_WALLET_KEY_ID || '',
+    gxMerchantCode: process.env.GX_MERCHANT_CODE || '',
+    gxTrustedPublicKeys: process.env.GX_TRUSTED_PUBLIC_KEYS || '',
   };
 }

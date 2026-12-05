@@ -4,8 +4,66 @@ import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, Info, Lock, Minus, MonitorPlay, Plus, Star, X } from 'lucide-react';
 import clsx from 'clsx';
-import { getMatchDetailData } from '@/data/matchDetails';
 import { formatMatchShortDate } from '@/data/reddy66';
+
+interface ExtraExchangeRowStub {
+  label: string;
+  back: { odds: number; stake: number; suspended?: boolean }[];
+  lay: { odds: number; stake: number; suspended?: boolean }[];
+}
+interface ExtraExchangeMarketStub {
+  id: string;
+  title: string;
+  minMax: string;
+  cashout?: boolean;
+  rows: ExtraExchangeRowStub[];
+}
+interface PremiumSelectionStub {
+  label: string;
+  odds: number;
+  suspended?: boolean;
+}
+interface PremiumMarketGroupStub {
+  id: string;
+  title: string;
+  category: 'Match' | 'Innings' | 'Over' | 'Player' | 'Other';
+  selections: PremiumSelectionStub[];
+}
+interface CricketComboStub {
+  title: string;
+  subtitle: string;
+  odds: number;
+}
+interface CricketLineStub {
+  label: string;
+  back: number;
+  backStake: number;
+  lay: number;
+  layStake: number;
+  suspended?: boolean;
+}
+interface MatchDetailStub {
+  sportType: 'cricket' | 'football' | 'tennis' | 'other';
+  premiumTheme: 'yellow' | 'purple';
+  extraMarkets: ExtraExchangeMarketStub[];
+  premiumMarkets: PremiumMarketGroupStub[];
+  cricketCombos: CricketComboStub[];
+  cricketLines: CricketLineStub[];
+}
+
+function getMatchDetailData(match: { sportId: string }): MatchDetailStub {
+  const s = match.sportId;
+  const sportType: MatchDetailStub['sportType'] =
+    s === 'cricket' || s === 'football' || s === 'tennis' ? s : 'other';
+  return {
+    sportType,
+    premiumTheme: sportType === 'tennis' ? 'purple' : 'yellow',
+    extraMarkets: [],
+    premiumMarkets: [],
+    cricketCombos: [],
+    cricketLines: [],
+  };
+}
 import { useBetSlip } from '@/context/BetSlipContext';
 import { useLiveFeed } from '@/context/LiveFeedContext';
 import { useSports } from '@/context/SportsContext';
@@ -29,25 +87,20 @@ import type {
   Match,
 } from '@/types';
 
-const MOCK_FANCY_TABS = [
-  'All',
-  'SESSIONS',
-  'ODD/EVEN',
-  'W/P MARKET',
-  'EXTRA MARKET',
-  'METER',
-  'Last Digit',
-];
-
-const MOCK_FANCY_ROWS = [
-  { id: 'f-1', title: '6 Over Runs', category: 'SESSIONS', no: 44, noRate: 100, yes: 46, yesRate: 100, minMax: 'MIN:100 MAX:25K' },
-  { id: 'f-2', title: '10 Over Runs', category: 'SESSIONS', no: 79, noRate: 100, yes: 81, yesRate: 100, minMax: 'MIN:100 MAX:25K' },
-  { id: 'f-3', title: '20 Over Runs', category: 'SESSIONS', no: 168, noRate: 100, yes: 171, yesRate: 100, minMax: 'MIN:100 MAX:50K' },
-  { id: 'f-4', title: '1st Over Odd/Even', category: 'ODD/EVEN', no: 1.95, noRate: 100, yes: 1.95, yesRate: 100, minMax: 'MIN:100 MAX:10K' },
-  { id: 'f-5', title: 'Fall of 1st Wicket', category: 'W/P MARKET', no: 24, noRate: 100, yes: 26, yesRate: 100, minMax: 'MIN:100 MAX:25K' },
-  { id: 'f-6', title: 'Match Total Sixes', category: 'EXTRA MARKET', no: 14, noRate: 100, yes: 15, yesRate: 100, minMax: 'MIN:100 MAX:15K' },
-  { id: 'f-7', title: '100 Meter Sixes', category: 'METER', no: 95, noRate: 100, yes: 105, yesRate: 100, minMax: 'MIN:100 MAX:10K' },
-];
+// Fancy tabs/rows are rendered from real FancyOdds API data via <FancyMarketsGrid />
+// below (search for `fancyGroups`). These two arrays are intentionally empty so
+// the legacy isCricket fallback block renders nothing.
+const MOCK_FANCY_TABS: string[] = [];
+const MOCK_FANCY_ROWS: Array<{
+  id: string;
+  title: string;
+  category: string;
+  no: number;
+  noRate: number;
+  yes: number;
+  yesRate: number;
+  minMax: string;
+}> = [];
 
 function formatLiquidity(size: number): string {
   if (!Number.isFinite(size) || size <= 0) return '1000K';
@@ -483,18 +536,7 @@ export function MatchDetailView({ matchId }: { matchId: string }) {
     return () => mq.removeEventListener('change', sync);
   }, [matchId]);
 
-  const detail = match
-    ? getMatchDetailData(match)
-    : getMatchDetailData({
-        id: matchId,
-        sportId: 'cricket',
-        league: '',
-        teamA: '—',
-        teamB: '—',
-        isLive: false,
-        startTime: new Date().toISOString(),
-        markets: [],
-      });
+  const detail = getMatchDetailData({ sportId: match?.sportId || 'cricket' });
 
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};

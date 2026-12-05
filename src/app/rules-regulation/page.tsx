@@ -8,8 +8,8 @@ export default function RulesRegulationPage() {
           <h1 className="text-sm font-bold uppercase text-gray-900">PART A - INTRODUCTION</h1>
           <h2 className="font-bold text-gray-900">Use and Interpretation</h2>
           <p>
-            These Rules and Regulations (&quot;Rules&quot;) form part of the <strong>Reddy66</strong> terms and conditions.
-            The Rules apply to all bets placed on the <strong>Reddy66</strong> online platform. They consist of the following sections:
+            These Rules and Regulations (&quot;Rules&quot;) form part of the <strong>Rudra777</strong> terms and conditions.
+            The Rules apply to all bets placed on the <strong>Rudra777</strong> online platform. They consist of the following sections:
           </p>
           <ul className="list-disc pl-5 space-y-0.5">
             <li>Introduction (Part A)</li>

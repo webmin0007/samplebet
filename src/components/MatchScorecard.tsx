@@ -23,9 +23,11 @@ interface SlideDescriptor {
   label: string;
 }
 
-const DEFAULT_WIDGET_HEIGHT = 285;
-const MIN_WIDGET_HEIGHT = 150;
-const MAX_WIDGET_HEIGHT = 560;
+// Compact scorecard panel — vendor widget often reports a larger height than
+// its visible content (reserving empty space for unloaded sections). We cap
+// tightly and let the iframe scroll internally if its real content overflows.
+// Fixed compact height for every game — reddy66.io-style; vendor postMessage resize ignored.
+const WIDGET_HEIGHT = 200;
 const SWIPE_THRESHOLD_PX = 40;
 
 /** Computes normalized implied probability bars from a Match Odds market. */
@@ -61,21 +63,12 @@ export function MatchScorecard({
 }: MatchScorecardProps) {
   const [open, setOpen] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [widgetHeight, setWidgetHeight] = useState(DEFAULT_WIDGET_HEIGHT);
 
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const widgetUrls = getMatchWidgetUrls(match.id);
+  // Memoize so the reference stays stable across renders — prevents slides/effects re-firing
+  const widgetUrls = useMemo(() => getMatchWidgetUrls(match.id), [match.id]);
   const isFeedMatch = match.id.startsWith('ev_');
   const s = match.sportId;
-
-  const allowedOrigin = useMemo(() => {
-    if (!widgetUrls) return null;
-    try {
-      return new URL(widgetUrls.scorecardUrl).origin;
-    } catch {
-      return null;
-    }
-  }, [widgetUrls]);
 
   const slides: SlideDescriptor[] = useMemo(() => {
     const list: SlideDescriptor[] = [
@@ -89,10 +82,9 @@ export function MatchScorecard({
     return list;
   }, [widgetUrls, isFeedMatch, isDesktop, inlineTvActive]);
 
-  // Reset active slide & widget height cleanly when switching matches
+  // Reset active slide cleanly when switching matches
   useEffect(() => {
     setActiveIndex(0);
-    setWidgetHeight(DEFAULT_WIDGET_HEIGHT);
   }, [match.id]);
 
   // Keep index valid if viewport toggles desktop/mobile
@@ -109,24 +101,6 @@ export function MatchScorecard({
       if (tvIdx !== -1) setActiveIndex(tvIdx);
     }
   }, [inlineTvActive, slides]);
-
-  // Listen for vendor scorecard iframe height postMessage updates
-  useEffect(() => {
-    if (!allowedOrigin) return;
-    const handleMessage = (event: MessageEvent) => {
-      if (event.origin !== allowedOrigin) return;
-      const raw =
-        event.data && typeof event.data === 'object'
-          ? (event.data as { height?: unknown }).height
-          : event.data;
-      const parsed = typeof raw === 'number' ? raw : parseInt(String(raw), 10);
-      if (Number.isFinite(parsed) && parsed >= MIN_WIDGET_HEIGHT && parsed <= MAX_WIDGET_HEIGHT) {
-        setWidgetHeight(parsed);
-      }
-    };
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, [allowedOrigin]);
 
   const goPrev = () => {
     setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
@@ -232,21 +206,26 @@ export function MatchScorecard({
         >
           <div
             data-testid="scorecard-slider-track"
-            className="flex transition-transform duration-300 ease-out"
-            style={{ transform: `translateX(-${activeIndex * 100}%)` }}
+            className="w-full overflow-hidden bg-[#060b19]"
           >
-            {slides.map((slide) => (
-              <div key={slide.id} className="w-full shrink-0">
+            {slides.map((slide, slideIdx) => (
+              <div
+                key={slide.id}
+                className={clsx('w-full', slideIdx !== activeIndex && 'hidden')}
+              >
                 {slide.id === 'scorecard' && (
                   isFeedMatch ? (
                     widgetUrls ? (
-                      <iframe
-                        src={widgetUrls.scorecardUrl}
-                        title={`${match.teamA} Live Scorecard`}
-                        className="block w-full border-0 bg-[#050810]"
-                        style={{ height: `${widgetHeight}px` }}
-                        allow="autoplay; fullscreen"
-                      />
+                      <div className="w-full bg-[#050810]">
+                        <iframe
+                          src={widgetUrls.scorecardUrl}
+                          title={`${match.teamA} Live Scorecard`}
+                          className="block w-full border-0 bg-[#050810]"
+                          style={{ height: `${WIDGET_HEIGHT}px`, colorScheme: 'dark' }}
+                          allow="autoplay; fullscreen"
+                          allowFullScreen
+                        />
+                      </div>
                     ) : (
                       <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#081A4B] via-[#0f2462] to-[#134224] px-4 py-4 text-xs">
                         <div>
@@ -513,30 +492,53 @@ export function MatchScorecard({
             ))}
           </div>
 
-          {/* Slim Carousel Footer Bar with Arrows & Slide Dots */}
-          {slides.length > 1 && (
-            <div className="flex items-center justify-between border-t border-white/10 bg-[#08122b] px-3 py-1 text-[10px] text-white/75">
-              <span>{slides[activeIndex]?.label}</span>
-              <div className="flex items-center gap-1.5">
-                {slides.map((sl, idx) => (
-                  <button
-                    key={sl.id}
-                    type="button"
-                    aria-label={`Go to ${sl.label}`}
-                    onClick={() => setActiveIndex(idx)}
-                    className={clsx(
-                      'h-1.5 rounded-full transition-all',
-                      activeIndex === idx ? 'w-4 bg-[#fab418]' : 'w-1.5 bg-white/35 hover:bg-white/60'
-                    )}
-                  />
-                ))}
-              </div>
-              <span className="text-[9px] uppercase tracking-wider text-white/55">
-                Swipe / Arrows
-              </span>
+          {/* Slim Carousel Footer Bar with Arrows, Slide Dots & Bottom Collapse Chevron */}
+          <div className="flex items-center justify-between border-t border-white/10 bg-[#08122b] px-3 py-1 text-[10px] text-white/75">
+            <span className="min-w-[80px] truncate">{slides[activeIndex]?.label}</span>
+            <div className="flex items-center gap-2">
+              {slides.length > 1 && (
+                <div className="flex items-center gap-1.5">
+                  {slides.map((sl, idx) => (
+                    <button
+                      key={sl.id}
+                      type="button"
+                      aria-label={`Go to ${sl.label}`}
+                      onClick={() => setActiveIndex(idx)}
+                      className={clsx(
+                        'h-1.5 rounded-full transition-all',
+                        activeIndex === idx ? 'w-4 bg-[#fab418]' : 'w-1.5 bg-white/35 hover:bg-white/60'
+                      )}
+                    />
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Collapse scorecard"
+                className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-white/80 hover:bg-white/20"
+              >
+                <ChevronUp className="h-3 w-3" />
+              </button>
             </div>
-          )}
+            <span className="min-w-[80px] text-right text-[9px] uppercase tracking-wider text-white/55">
+              Swipe / Arrows
+            </span>
+          </div>
         </div>
+      )}
+
+      {/* Bottom expand chevron when collapsed — matches reddy66.io bottom-arrow UX */}
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Expand scorecard"
+          className="flex w-full items-center justify-center gap-1 border-t border-white/10 bg-[#08122b] py-1 text-[10px] font-bold uppercase tracking-wider text-white/70 hover:bg-[#0f1a3a] hover:text-white"
+        >
+          <ChevronDown className="h-3.5 w-3.5" />
+          <span>Show scorecard</span>
+        </button>
       )}
     </div>
   );

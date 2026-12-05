@@ -43,6 +43,31 @@ export function normalizeSportSlug(slug: string): string {
   return s;
 }
 
+export const sportSlugs = [
+  'cricket',
+  'football',
+  'tennis',
+  'horse-racing',
+  'greyhound-racing',
+  'sportsbook',
+  'table-tennis',
+  'basketball',
+  'baseball',
+  'ice-hockey',
+  'volleyball',
+  'kabaddi',
+  'binary',
+  'politics',
+  'other',
+  'rugby',
+  'mma',
+  'darts',
+  'futsal',
+  'horserace',
+  'greyhound',
+  'soccer',
+];
+
 export function toExchangeSportPath(sportId: string): string {
   const norm = normalizeSportSlug(sportId);
   if (norm === 'horse-racing') return '/exchange_sports/horserace';

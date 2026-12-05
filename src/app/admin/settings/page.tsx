@@ -115,7 +115,7 @@ export default function AdminSettingsPage() {
   const isSuperAdmin = user.role === 'super_admin';
 
   // General settings
-  const [siteName, setSiteName] = useState('Reddy66');
+  const [siteName, setSiteName] = useState('Rudra777');
   const [siteTagline, setSiteTagline] = useState('Bet Smart. Win Big.');
   const [supportEmail, setSupportEmail] = useState('support@reddy66.com');
   const [supportPhone, setSupportPhone] = useState('+91 98765 43210');
@@ -202,7 +202,7 @@ export default function AdminSettingsPage() {
           {tab === 'general' && (
             <div>
               <Field label="Site Name" hint="Displayed in the browser title and emails.">
-                <TextInput value={siteName} onChange={setSiteName} placeholder="Reddy66" />
+                <TextInput value={siteName} onChange={setSiteName} placeholder="Rudra777" />
               </Field>
               <Field label="Site Tagline" hint="Short marketing line shown on the homepage.">
                 <TextInput value={siteTagline} onChange={setSiteTagline} />

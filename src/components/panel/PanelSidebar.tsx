@@ -91,7 +91,7 @@ export function PanelSidebar({ title, version = 'v1.0', nav, accent = 'amber' }:
         </div>
         <div>
           <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-            Reddy66
+            Rudra777
           </div>
           <div className={clsx('text-sm font-black tracking-tight', s.activeText)}>
             {brand.toUpperCase()}{' '}
@@ -145,7 +145,7 @@ export function PanelSidebar({ title, version = 'v1.0', nav, accent = 'amber' }:
             <div className={clsx('h-1.5 w-1.5 rounded-full', s.dot)} />
             <span className="font-medium">Live</span>
           </div>
-          <div className="text-[9px] text-slate-600">Reddy66 · {version}</div>
+          <div className="text-[9px] text-slate-600">Rudra777 · {version}</div>
         </div>
       </div>
     </aside>

@@ -335,7 +335,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         status: 'active',
       });
       setIsLoggedIn(true);
-      return { success: true, message: `Welcome to Reddy66, ${username}!` };
+      return { success: true, message: `Welcome to Rudra777, ${username}!` };
     }
 
     if (!demoFallbackAllowed()) {
@@ -386,7 +386,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // ignore
     }
 
-    return { success: true, message: `Welcome to Reddy66, ${newUser.name}!` };
+    return { success: true, message: `Welcome to Rudra777, ${newUser.name}!` };
   }, []);
 
   const requestPasswordReset = useCallback(async (email: string): Promise<AuthResult> => {

@@ -5,7 +5,7 @@ export default function PrivacyPolicyPage() {
     <div className="p-3 lg:p-5">
       <div className="rounded-lg border border-gray-200 bg-white p-5 text-xs leading-relaxed text-gray-800 shadow-sm space-y-3">
         <p>
-          We are the flagship brand of <strong>Reddy66</strong> offering Our Services to You wherein You can also participate in various Contests hosted on Our Platform.
+          We are the flagship brand of <strong>Rudra777</strong> offering Our Services to You wherein You can also participate in various Contests hosted on Our Platform.
           Any person utilizing the Platform or any of its features shall be bound by the terms of this Privacy Policy.
         </p>
 

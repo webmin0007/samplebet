@@ -90,7 +90,7 @@ export function AdminSidebar() {
         </div>
         <div>
           <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-            Reddy66
+            Rudra777
           </div>
           <div className="text-sm font-black tracking-tight panel-brand-gradient">
             {isSuperAdmin ? 'SUPER ADMIN' : 'ADMIN PANEL'}

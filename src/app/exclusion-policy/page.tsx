@@ -18,7 +18,7 @@ export default function ExclusionPolicyPage() {
         <div>
           <h2 className="font-bold text-gray-900">How to self-exclude from the Site</h2>
           <p>
-            If at any time you wish to exclude yourself from use of the Site, you must submit this request by email to support@reddy66.io.
+            If at any time you wish to exclude yourself from use of the Site, you must submit this request by email to support@rudra777.io.
             Please inform us of the period for which you wish to self-exclude. The minimum is <strong>6 months</strong> and the <strong>maximum is 5 years</strong>.
             If you request self-exclusion but do not specify a period, we will exclude you for the minimum period of <strong>six months</strong>.
           </p>

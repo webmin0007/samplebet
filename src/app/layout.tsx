@@ -23,8 +23,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Reddy66 | Sports Exchange & Live Casino',
-  description: 'Sports exchange, live markets, slots, and casino experience on Reddy66.',
+  title: 'Rudra777 | Sports Exchange & Live Casino',
+  description: 'Sports exchange, live markets, slots, and casino experience on Rudra777.',
 };
 
 export default function RootLayout({

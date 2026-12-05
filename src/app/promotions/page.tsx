@@ -25,7 +25,7 @@ const promotionsList: Promotion[] = [
     category: 'Special Bonus',
     badge: 'WELCOME BONUS',
     description:
-      'Double your initial bankroll on your first deposit. Valid on all Reddy66 exchange cricket and sportsbook markets.',
+      'Double your initial bankroll on your first deposit. Valid on all Rudra777 exchange cricket and sportsbook markets.',
     wagering: '10x Wagering on min odds 1.60',
     validity: 'Valid for 30 days',
     code: 'WELCOME100',
@@ -49,7 +49,7 @@ const promotionsList: Promotion[] = [
     category: 'Special Bonus',
     badge: 'REFERRAL',
     description:
-      'Invite friends to Reddy66 and receive ₹500 cash credited when they complete their first deposit.',
+      'Invite friends to Rudra777 and receive ₹500 cash credited when they complete their first deposit.',
     wagering: 'No wagering requirement',
     validity: 'Unlimited referrals',
     code: 'FRIEND500',

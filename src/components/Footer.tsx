@@ -49,10 +49,10 @@ export function Footer() {
 
         <div className="pt-3 text-center">
           <p className="text-xs text-[#343a40]">
-            Reddy66 Sports Exchange &amp; Live Casino • Play Responsibly (18+)
+            Rudra777 Sports Exchange &amp; Live Casino • Play Responsibly (18+)
           </p>
           <p className="mt-1 text-[10px] text-[#6c757d]">
-            © 2026 Reddy66. All rights reserved.
+            © 2026 Rudra777. All rights reserved.
           </p>
         </div>
       </div>
